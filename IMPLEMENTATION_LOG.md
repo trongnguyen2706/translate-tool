@@ -120,3 +120,19 @@ Mốc code local: commit `e4cb3f0` (`feat: add Chrome dictionary extension found
 - Reload 0.2.2, refresh tabs, and update the English–English dictionary for the
   simpler source text. This is local dictionary ranking, not automatic context
   disambiguation. Existing saved vocabulary/progress is not rewritten.
+
+## 2026-11-11 — stable Look up popup (extension 0.2.3)
+
+- Reproduced approximately 327px opening displacement with delayed lookup/status
+  responses. Fixed the opening coordinates, reserved initial space/footer and
+  scrollbar width, and stopped positioning from each intermediate card height.
+- Account status now patches its own controls instead of replacing the entire
+  card. Meaning picker, definition DOM, focus and scrolling survive late status
+  responses. Older requests cannot overwrite a newer meaning's status.
+- Verified 0px position drift and viewport containment at all four corners in
+  the default desktop window and a 360 × 480 window; restored the viewport after
+  checking. Existing 68 UI fixture checks, 17 Node extension tests, lint and the
+  extension build pass. Impeccable content-script detector returned no findings.
+- No dictionary/SQL/API change or paid AI request. Reload the extension and
+  refresh existing tabs. Live installed-extension/YouTube verification remains
+  a user-side activation check; local measurements use simulated account/video.

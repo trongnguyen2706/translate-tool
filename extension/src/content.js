@@ -20,7 +20,8 @@
     :host { all: initial; color-scheme: light; }
     * { box-sizing: border-box; }
     .pbx-action { position:absolute; pointer-events:auto; padding:7px 12px; border:1px solid #bfdbfe; border-radius:8px; background:#eff6ff; color:#1d4ed8; box-shadow:0 5px 18px #0f172a22; font:600 13px/1.2 system-ui,sans-serif; cursor:pointer; }
-    .pbx-card { position:absolute; z-index:1; isolation:isolate; width:min(360px,calc(100vw - 24px)); max-height:min(520px,calc(100vh - 24px)); overflow:auto; pointer-events:auto; border:1px solid #dbe3ef; border-radius:16px; background:#fff; color:#172554; text-shadow:none; box-shadow:0 18px 55px #0f172a40; font:14px/1.5 system-ui,sans-serif; }
+    .pbx-card { position:absolute; z-index:1; isolation:isolate; display:flex; flex-direction:column; width:min(360px,calc(100vw - 24px)); max-height:min(520px,calc(100vh - 24px)); overflow:auto; overflow-anchor:none; scrollbar-gutter:stable; pointer-events:auto; border:1px solid #dbe3ef; border-radius:16px; background:#fff; color:#172554; text-shadow:none; box-shadow:0 18px 55px #0f172a40; font:14px/1.5 system-ui,sans-serif; }
+    .pbx-head,.pbx-content,.pbx-detail,.pbx-status,.pbx-foot { flex-shrink:0; }
     .pbx-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:15px 16px 10px; border-bottom:1px solid #eef2f7; }
     .pbx-term { margin:0; font-size:17px; font-weight:750; overflow-wrap:anywhere; }
     .pbx-meta { margin-top:2px; color:#64748b; font-size:12px; }
@@ -43,11 +44,11 @@
     .pbx-detail h3 { margin:12px 0 4px; color:#2563eb; font-size:11px; letter-spacing:.07em; text-transform:uppercase; }
     .pbx-detail p,.pbx-detail ul { margin:4px 0; }
     .pbx-detail ul { padding-left:19px; }
-    .pbx-foot { position:sticky; bottom:0; display:flex; gap:8px; justify-content:flex-end; padding:10px 14px; border-top:1px solid #eef2f7; background:#fff; }
+    .pbx-foot { position:sticky; bottom:0; display:flex; gap:8px; justify-content:flex-end; margin-top:auto; padding:10px 14px; border-top:1px solid #eef2f7; background:#fff; }
     .pbx-btn { min-height:36px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#1e3a8a; font:650 13px system-ui,sans-serif; cursor:pointer; }
     .pbx-primary { border-color:#2563eb; background:#2563eb; color:#fff; }
     .pbx-btn:disabled { opacity:.55; cursor:wait; }
-    .pbx-status { min-height:17px; padding:0 16px 7px; color:#475569; font-size:12px; }
+    .pbx-status { min-height:34px; padding:0 16px 7px; color:#475569; font-size:12px; }
     .pbx-status[data-kind=error] { color:#b91c1c; }
     @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
   `;
@@ -74,7 +75,7 @@
   function repositionOverlay() {
     if (state.activeWord && state.popup) {
       if (state.activeWord.anchor?.isConnected) state.activeWord.rect = state.activeWord.anchor.getBoundingClientRect();
-      place(state.activeWord.rect, state.popup);
+      place(state.activeWord.rect, state.popup, true);
     }
     const action = shadow.querySelector(".pbx-action");
     if (action && state.selection) place(state.selection.rect, action);
@@ -89,20 +90,34 @@
   });
   window.addEventListener("resize", repositionOverlay);
 
-  function place(rect, box) {
+  function place(rect, box, reanchor = false) {
     const bounds = host.getBoundingClientRect();
+    if (box === state.popup && state.activeWord) {
+      const active = state.activeWord;
+      const viewport = `${bounds.left}:${bounds.top}:${bounds.width}:${bounds.height}`;
+      // Content may arrive in several independent responses. Anchor the top
+      // once; growing definitions/status must not move the heading each time.
+      if (!reanchor && active.position?.viewport === viewport) return;
+      box.style.maxWidth = `${Math.max(0, bounds.width - 16)}px`;
+      const width = box.offsetWidth;
+      const reservedHeight = Math.min(320, Math.max(0, bounds.height - 16));
+      const below = bounds.bottom - rect.bottom - 12;
+      const above = rect.top - bounds.top - 12;
+      const placement = below < reservedHeight && above > below ? "above" : "below";
+      const left = Math.max(8, Math.min(rect.left - bounds.left + rect.width / 2 - width / 2, bounds.width - width - 8));
+      const preferredTop = placement === "above" ? rect.top - bounds.top - reservedHeight - 12 : rect.bottom - bounds.top + 12;
+      const top = Math.max(8, Math.min(preferredTop, bounds.height - reservedHeight - 8));
+      const maxHeight = Math.max(0, Math.min(520, bounds.height - top - 8));
+      Object.assign(box.style, { left: `${left}px`, top: `${top}px`, maxHeight: `${maxHeight}px`, minHeight: `${Math.min(reservedHeight, maxHeight)}px` });
+      active.position = { viewport, left, top };
+      return;
+    }
     const width = box.offsetWidth || 340;
     const height = box.offsetHeight || 190;
     let left = rect.left - bounds.left + rect.width / 2 - width / 2;
     let top = rect.bottom - bounds.top + 12;
     left = Math.max(8, Math.min(left, bounds.width - width - 8));
-    if (box === state.popup && state.activeWord) {
-      const below = bounds.bottom - rect.bottom - 12;
-      const above = rect.top - bounds.top - 12;
-      // Keep the same edge through loading, result and saved-status updates.
-      state.activeWord.placement ??= below < Math.min(360, bounds.height - 24) && above > below ? "above" : "below";
-      if (state.activeWord.placement === "above") top = rect.top - bounds.top - height - 12;
-    } else if (top + height > bounds.height - 8) top = rect.top - bounds.top - height - 12;
+    if (top + height > bounds.height - 8) top = rect.top - bounds.top - height - 12;
     top = Math.max(8, Math.min(top, bounds.height - height - 8));
     box.style.left = `${left}px`;
     box.style.top = `${top}px`;
@@ -353,9 +368,11 @@
     if (anchor?.matches(".pbx-word")) anchor.classList.add("pbx-active");
     state.activeWord = { term, queryTerm, rect, capture, mode, anchor, loading: true, openedPointerVersion: state.pointerVersion };
     const sequence = ++state.sequence;
-    if (!state.popup) createPopup();
+    const fresh = !state.popup;
+    if (fresh) createPopup();
     renderLoading(term);
     place(rect, state.popup);
+    if (fresh && !matchMedia("(prefers-reduced-motion: reduce)").matches) state.popup.animate([{ opacity: 0.85 }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
     let response;
     try {
       response = await send("lookup", { term, mode });
@@ -370,13 +387,7 @@
     const lookup = response.data;
     const statusTerm = mode === "vi-en" && lookup.result?.senses?.[0]?.sourceTerm ? lookup.result.senses[0].sourceTerm : term;
     renderResult(lookup, { state: "unknown", items: [] });
-    const box = shadow.querySelector(".pbx-card");
-    place(state.activeWord.rect, box);
-    void send("read-status", { term: statusTerm, mode }).then((savedStatus) => {
-      if (sequence !== state.sequence || state.popup === null || !savedStatus.ok) return;
-      renderResult(state.activeWord.lookup ?? lookup, savedStatus.data);
-      place(state.activeWord.rect, shadow.querySelector(".pbx-card"));
-    }).catch(() => {});
+    void readSavedStatus(state.activeWord, statusTerm, mode);
   }
 
   function createPopup() {
@@ -395,10 +406,52 @@
   }
 
   function renderLoading(term) {
-    state.popup.innerHTML = `<div class="pbx-head"><div><h2 class="pbx-term"></h2><div class="pbx-meta"></div></div><button class="pbx-close" aria-label="Close">×</button></div><div class="pbx-content"><p>Looking up the local dictionary…</p></div><div class="pbx-status" role="status"></div>`;
+    state.popup.scrollTop = 0;
+    state.popup.innerHTML = `<div class="pbx-head"><div><h2 class="pbx-term"></h2><div class="pbx-meta"></div></div><button class="pbx-close" aria-label="Close">×</button></div><div class="pbx-content"><p>Looking up the local dictionary…</p></div><div class="pbx-status" role="status"></div><div class="pbx-foot"><button class="pbx-btn" disabled>Expand</button><button class="pbx-btn pbx-primary" disabled>Save</button></div>`;
     state.popup.querySelector(".pbx-term").textContent = term;
     state.popup.querySelector(".pbx-meta").textContent = modeLabel(state.activeWord.mode);
     state.popup.querySelector(".pbx-close").addEventListener("click", closePopup);
+  }
+
+  async function readSavedStatus(active, term, mode) {
+    const version = active.statusVersion = (active.statusVersion ?? 0) + 1;
+    try {
+      const result = await send("read-status", { term, mode });
+      if (active !== state.activeWord || version !== active.statusVersion || !state.popup || !result.ok) return;
+      updateSavedState(active.lookup, result.data);
+    } catch { /* Local lookup remains usable when saved-word status is offline. */ }
+  }
+
+  function updateSavedState(lookup, saved) {
+    const active = state.activeWord;
+    active.saved = saved;
+    if (active.saving || !lookup || !state.popup) return;
+    const mode = lookup.mode ?? active.mode;
+    const sense = active.selectedSense ?? lookup.result?.senses?.[0] ?? null;
+    const savedItem = findSavedSense(saved, mode, sense, active.term);
+    const existingBox = state.popup.querySelector(".pbx-existing");
+    const items = !savedItem && saved.items?.length ? saved.items : [];
+    const key = JSON.stringify(items.map(item => [item.id, item.meaning_en, item.meaning_vi]));
+    if (existingBox && existingBox.dataset.items !== key) {
+      existingBox.dataset.items = key;
+      existingBox.replaceChildren();
+      if (items.length) {
+        const label = document.createElement("label"); label.textContent = "Save this meaning as";
+        const existing = document.createElement("select"); existing.className = "pbx-sense"; existing.setAttribute("aria-label", "Link to an existing meaning");
+        const fresh = document.createElement("option"); fresh.value = ""; fresh.textContent = "A separate meaning"; existing.append(fresh);
+        for (const item of items) { const option = document.createElement("option"); option.value = item.id; option.textContent = `${item.meaning_en || item.meaning_vi} · existing`; existing.append(option); }
+        existing.value = active.confirmedItemId ?? ""; existing.disabled = Boolean(active.enriching);
+        existing.onchange = () => { active.confirmedItemId = existing.value || null; };
+        label.append(existing); existingBox.append(label);
+      }
+    }
+    const status = state.popup.querySelector(".pbx-status");
+    const text = active.enrichmentStatus || (active.savedLocally ? "Saved locally · waiting to sync" : savedItem ? "This meaning is already in your library" : items.length ? "Another meaning of this word is in your library" : saved.state === "needs_auth" ? "Sign in to save and sync" : "");
+    if (status.textContent !== text) status.textContent = text;
+    status.dataset.kind = active.enrichmentError ? "error" : "";
+    const save = state.popup.querySelector(".pbx-primary");
+    const label = active.savedLocally ? "Saved" : savedItem ? savedItem.has_flashcard === false ? "Add flashcard" : "Add context" : "Save";
+    if (save.textContent !== label) save.textContent = label;
   }
 
   function renderResult(lookup, saved) {
@@ -411,7 +464,7 @@
     const result = lookup.result;
     const senses = result?.senses ?? [];
     const sense = active?.selectedSense ?? senses[0] ?? null;
-    const savedItem = findSavedSense(saved, mode, sense, active.term);
+    const scrollTop = state.popup.scrollTop;
     const head = `<div class="pbx-head"><div><h2 class="pbx-term"></h2><div class="pbx-meta">${modeLabel(mode)}${sense?.ipa ? ` · ${escapeHtml(sense.ipa)}` : ""}</div></div><button class="pbx-close" aria-label="Close">×</button></div>`;
     state.popup.innerHTML = head;
     state.popup.querySelector(".pbx-term").textContent = mode === "vi-en" && sense?.sourceTerm ? `${active.term} → ${sense.sourceTerm}` : active.term;
@@ -437,19 +490,17 @@
         const choose = (item) => {
           active.selectedSense = item;
           active.meaningPickerOpen = false;
+          active.savedLocally = false;
           active.confirmedItemId = null;
           active.enrichmentStatus = "";
           active.enrichmentError = false;
           renderResult(lookup, { state: "checking", items: [] });
           state.popup.querySelector('[aria-label="Choose a meaning"]')?.focus({ preventScroll: true });
           const savedTerm = mode === "vi-en" && active.selectedSense?.sourceTerm ? active.selectedSense.sourceTerm : active.term;
-          const sequence = state.sequence;
-          void send("read-status", { term: savedTerm, mode }).then((response) => {
-            if (sequence === state.sequence && active === state.activeWord && state.popup && response.ok) renderResult(active.lookup ?? lookup, response.data);
-          });
+          void readSavedStatus(active, savedTerm, mode);
         };
         const toggle = makeButton(active.meaningPickerOpen ? "Close meanings" : "Other meanings", "pbx-btn pbx-sense", () => {
-          cancelClose(); active.meaningPickerOpen = !active.meaningPickerOpen; renderResult(lookup, saved);
+          cancelClose(); active.meaningPickerOpen = !active.meaningPickerOpen; renderResult(lookup, active.saved ?? saved);
           state.popup.querySelector(active.meaningPickerOpen ? ".pbx-choice" : '[aria-label="Choose a meaning"]')?.focus({ preventScroll: true });
         }, Boolean(active.enriching));
         toggle.setAttribute("aria-label", "Choose a meaning"); toggle.setAttribute("aria-expanded", String(Boolean(active.meaningPickerOpen)));
@@ -466,7 +517,7 @@
             button.append(label, text); choices.append(button);
           }
           if (senses.length > initialCount) choices.append(makeButton(active.showAllMeanings ? "Show fewer meanings" : `More dictionary meanings (${senses.length - initialCount})`, "pbx-choice", () => {
-            active.showAllMeanings = !active.showAllMeanings; renderResult(lookup, saved);
+            active.showAllMeanings = !active.showAllMeanings; renderResult(lookup, active.saved ?? saved);
           }));
           content.append(choices);
         }
@@ -484,36 +535,26 @@
       if (missing.length) { const note = document.createElement("p"); note.className = "pbx-missing"; note.textContent = `Missing: ${missing.join(", ")}.`; content.append(note); }
       content.append(makeButton(active.enriching ? "AI is working…" : "Fill with AI", "pbx-btn", () => requestEnrichment(active, mode, sense), Boolean(active.enriching)));
     }
-    if (!savedItem && saved.items?.length) {
-      const label = document.createElement("label"); label.textContent = "Save this meaning as";
-      const existing = document.createElement("select"); existing.className = "pbx-sense"; existing.setAttribute("aria-label", "Link to an existing meaning");
-      const fresh = document.createElement("option"); fresh.value = ""; fresh.textContent = "A separate meaning"; existing.append(fresh);
-      for (const item of saved.items) { const option = document.createElement("option"); option.value = item.id; option.textContent = `${item.meaning_en || item.meaning_vi} · existing`; existing.append(option); }
-      existing.value = active.confirmedItemId ?? ""; existing.disabled = Boolean(active.enriching);
-      existing.onchange = () => { active.confirmedItemId = existing.value || null; };
-      label.append(existing); content.append(label);
-    }
+    const existingBox = document.createElement("div"); existingBox.className = "pbx-existing"; content.append(existingBox);
     state.popup.append(content);
 
     const details = document.createElement("div"); details.className = "pbx-detail"; details.hidden = !active.expanded;
     if (sense) renderDetails(details, sense);
     state.popup.append(details);
     const status = document.createElement("div"); status.className = "pbx-status"; status.setAttribute("role", "status");
-    status.textContent = savedItem ? "This meaning is already in your library" : saved.items?.length ? "Another meaning of this word is in your library" : saved.state === "needs_auth" ? "Sign in to save and sync" : "";
-    if (active.enrichmentStatus) status.textContent = active.enrichmentStatus;
-    if (active.enrichmentError) status.dataset.kind = "error";
     state.popup.append(status);
 
     const footer = document.createElement("div"); footer.className = "pbx-foot";
     footer.append(makeButton(active.expanded ? "Collapse" : "Expand", "pbx-btn", () => {
       active.expanded = !active.expanded;
-      renderResult(lookup, saved);
-      place(active.rect, state.popup);
+      renderResult(lookup, active.saved ?? saved);
     }));
-    footer.append(makeButton(savedItem ? savedItem.has_flashcard === false ? "Add flashcard" : "Add context" : "Save", "pbx-btn pbx-primary", () => saveWord(active, mode, sense, status, footer), Boolean(active.enriching)));
+    footer.append(makeButton("Save", "pbx-btn pbx-primary", () => saveWord(active, mode, sense, status, footer), Boolean(active.enriching)));
     state.popup.append(footer);
     state.popup.dataset.expanded = active.expanded ? "true" : "false";
+    updateSavedState(lookup, saved);
     place(active.rect, state.popup);
+    state.popup.scrollTop = scrollTop;
   }
 
   function getMissing(sense) {
@@ -590,6 +631,7 @@
         if (!populated && (typeof value === "string" || Array.isArray(value))) enrichedSense[field] = value;
       }
       const added = Object.keys(additions).filter((field) => typeof additions[field] === "string" ? additions[field].trim() : additions[field]?.length);
+      if (added.length) active.savedLocally = false;
       enrichedSense.aiFields = [...new Set([...(enrichedSense.aiFields ?? []), ...added.filter((field) => field !== "sourceTerm")])];
       active.selectedSense = enrichedSense;
       const senses = [...(active.lookup?.result?.senses ?? [])];
@@ -624,6 +666,7 @@
         pageTitle: active.capture.pageTitle ?? document.title, videoTime: active.capture.videoTime ?? null
       } });
       if (!result.ok) throw new Error(result.error || "Could not save this word.");
+      active.savedLocally = true;
       status.textContent = "Saved locally · waiting to sync";
       saveButton.textContent = "Saved";
     } catch (error) {

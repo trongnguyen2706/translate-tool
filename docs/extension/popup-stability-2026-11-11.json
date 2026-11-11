@@ -1,0 +1,109 @@
+{
+  "environment": "Real content script in local fixture; Chrome API, video and account responses simulated",
+  "before": {
+    "maxVerticalDriftPx": 327,
+    "accountStatusReplacedControls": true
+  },
+  "desktop": {
+    "pass": true,
+    "rows": [
+      {
+        "corner": "bottom-left",
+        "frames": 57,
+        "driftX": 0,
+        "driftY": 0,
+        "inViewport": true,
+        "definitionPreserved": true,
+        "choicePreserved": true,
+        "focusPreserved": true,
+        "scrollPreserved": true
+      },
+      {
+        "corner": "bottom-right",
+        "frames": 10,
+        "driftX": 0,
+        "driftY": 0,
+        "inViewport": true,
+        "definitionPreserved": true,
+        "choicePreserved": true,
+        "focusPreserved": true,
+        "scrollPreserved": true
+      },
+      {
+        "corner": "top-left",
+        "frames": 3,
+        "driftX": 0,
+        "driftY": 0,
+        "inViewport": true,
+        "definitionPreserved": true,
+        "choicePreserved": true,
+        "focusPreserved": true,
+        "scrollPreserved": true
+      },
+      {
+        "corner": "top-right",
+        "frames": 3,
+        "driftX": 0,
+        "driftY": 0,
+        "inViewport": true,
+        "definitionPreserved": true,
+        "choicePreserved": true,
+        "focusPreserved": true,
+        "scrollPreserved": true
+      }
+    ]
+  },
+  "compact": {
+    "viewport": {
+      "height": 480,
+      "width": 360
+    },
+    "pass": true,
+    "rows": [
+      {
+        "corner": "bottom-left",
+        "frames": 15,
+        "driftX": 0,
+        "driftY": 0,
+        "inViewport": true,
+        "definitionPreserved": true,
+        "choicePreserved": true,
+        "focusPreserved": true,
+        "scrollPreserved": true
+      },
+      {
+        "corner": "bottom-right",
+        "frames": 5,
+        "driftX": 0,
+        "driftY": 0,
+        "inViewport": true,
+        "definitionPreserved": true,
+        "choicePreserved": true,
+        "focusPreserved": true,
+        "scrollPreserved": true
+      },
+      {
+        "corner": "top-left",
+        "frames": 13,
+        "driftX": 0,
+        "driftY": 0,
+        "inViewport": true,
+        "definitionPreserved": true,
+        "choicePreserved": true,
+        "focusPreserved": true,
+        "scrollPreserved": true
+      },
+      {
+        "corner": "top-right",
+        "frames": 13,
+        "driftX": 0,
+        "driftY": 0,
+        "inViewport": true,
+        "definitionPreserved": true,
+        "choicePreserved": true,
+        "focusPreserved": true,
+        "scrollPreserved": true
+      }
+    ]
+  }
+}

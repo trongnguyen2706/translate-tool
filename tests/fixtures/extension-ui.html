@@ -27,6 +27,8 @@
 </div>
 <h2 id="page-copy">Aesthetic unboxing and review</h2>
 <pre id="results" role="status">Ready</pre>
+<button id="stability">Run popup stability checks</button>
+<pre id="stability-results" role="status">Stability checks not run</pre>
 <script>
   const calls = [];
   let lookupDelay = 0, statusDelay = 0, saveDelay = 0;
@@ -311,6 +313,45 @@
     } catch (error) {
       document.querySelector('#results').textContent = results.join('\n') + '\nFAIL ' + error.message;
       document.querySelector('#screen-state').textContent = 'FAIL ' + error.message;
+    }
+  };
+  document.querySelector('#stability').onclick = async () => {
+    const output = document.querySelector('#stability-results'), rows = [];
+    const title = document.querySelector('#page-copy'), previousStyle = title.getAttribute('style');
+    const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
+    try {
+      for (const corner of ['bottom-left','bottom-right','top-left','top-right']) {
+        escape(); window.getSelection().removeAllRanges();
+        lookupDelay = 240; statusDelay = 320;
+        statusItems = [{id:'other',term:'unboxing',meaning_vi:'another saved meaning',meaning_en:'',has_flashcard:true}];
+        title.style.cssText = `position:fixed;${corner.startsWith('bottom')?'bottom':'top'}:40px;${corner.endsWith('left')?'left':'right'}:16px;margin:0;z-index:100;width:300px`;
+        fire(title,'mousedown'); selectWord(title,10,18); fire(title,'mouseup',{detail:2});
+        shadow.querySelector('.pbx-action').click();
+        const card = shadow.querySelector('.pbx-card'), frames = [];
+        let sampling = true;
+        const sample = () => { if (!sampling) return; const r=card.getBoundingClientRect(); frames.push({x:r.x,y:r.y,right:r.right,bottom:r.bottom}); requestAnimationFrame(sample); };
+        sample();
+        await wait(290);
+        shadow.querySelector('[aria-label="Choose a meaning"]')?.click();
+        const definition = shadow.querySelector('.pbx-definition');
+        const choice = shadow.querySelector('[data-sense-index="0"]');
+        choice?.focus({preventScroll:true});
+        card.scrollTop = 12; const scrollTop = card.scrollTop;
+        await wait(380); await tick(); sampling = false;
+        const driftX = Math.max(...frames.map(r=>r.x))-Math.min(...frames.map(r=>r.x));
+        const driftY = Math.max(...frames.map(r=>r.y))-Math.min(...frames.map(r=>r.y));
+        rows.push({corner,frames:frames.length,driftX,driftY,
+          inViewport:frames.every(r=>r.x>=0 && r.y>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1),
+          definitionPreserved:definition===shadow.querySelector('.pbx-definition'),
+          choicePreserved:choice===shadow.querySelector('[data-sense-index="0"]'),
+          focusPreserved:shadow.activeElement===choice,scrollPreserved:card.scrollTop===scrollTop});
+      }
+      const pass = rows.every(r=>r.driftX<1 && r.driftY<1 && r.inViewport && r.definitionPreserved && r.choicePreserved && r.focusPreserved && r.scrollPreserved);
+      output.textContent = JSON.stringify({pass,rows},null,2);
+    } catch(error) { output.textContent = 'FAIL '+error.message; }
+    finally {
+      escape(); lookupDelay=0; statusDelay=0; statusItems=[]; window.getSelection().removeAllRanges();
+      if(previousStyle===null) title.removeAttribute('style'); else title.setAttribute('style',previousStyle);
     }
   };
 </script>

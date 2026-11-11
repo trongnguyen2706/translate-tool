@@ -2,6 +2,9 @@
 
 This is a Manifest V3 extension. Its executable files are packaged locally; dictionary packs are data and are downloaded separately.
 
+Version 0.2.3 stabilizes popup opening and late account updates. See
+[popup stability and activation](../docs/extension/POPUP_STABILITY.md); this UI update needs no dictionary or database update.
+
 ## Local checks
 
 From the repository root run:
