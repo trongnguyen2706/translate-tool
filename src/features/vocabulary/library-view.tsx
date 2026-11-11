@@ -27,6 +27,14 @@ const blankDraft: Draft = {
 };
 
 type EnrichField = "definitions" | "ipa" | "examples" | "synonyms" | "antonyms" | "collocations";
+const enrichFieldOptions: { value: EnrichField; vi: string; en: string }[] = [
+  { value: "definitions", vi: "Nghĩa", en: "Definitions" },
+  { value: "ipa", vi: "Phiên âm (IPA)", en: "Pronunciation (IPA)" },
+  { value: "examples", vi: "Ví dụ", en: "Examples" },
+  { value: "synonyms", vi: "Từ đồng nghĩa", en: "Synonyms" },
+  { value: "antonyms", vi: "Từ trái nghĩa", en: "Antonyms" },
+  { value: "collocations", vi: "Cụm từ đi kèm", en: "Collocations" },
+];
 
 function hasList(value: unknown) { return Array.isArray(value) && value.some((part) => typeof part === "string" && part.trim()); }
 function detailsSource(item: Item, field: string) {
@@ -178,6 +186,8 @@ export function LibraryView() {
   const [enrichMode, setEnrichMode] = useState<"en-en" | "en-vi" | "vi-en">("en-vi");
   const [enrichSource, setEnrichSource] = useState<"ai" | "dictionary">("dictionary");
   const [enrichFields, setEnrichFields] = useState<EnrichField[]>(["definitions", "ipa", "examples", "synonyms", "antonyms", "collocations"]);
+  const [enrichTarget, setEnrichTarget] = useState<{ ids: string[]; term?: string; selected?: boolean } | null>(null);
+  const enrichDialogRef = useRef<HTMLDialogElement>(null);
   const [missingFilter, setMissingFilter] = useState("all");
   const [dictionaryChoice, setDictionaryChoice] = useState<{ term: string; senses: DictionarySense[]; choose: (sense: DictionarySense | null) => void } | null>(null);
   const choiceRef = useRef<((sense: DictionarySense | null) => void) | null>(null);
@@ -190,6 +200,11 @@ export function LibraryView() {
   const stopImportRef = useRef(false);
   const [importProgress, setImportProgress] = useState<{ done: number; total: number } | null>(null);
   const actionsBusy = tagging || classifying || enriching || !!pendingAction;
+
+  useEffect(() => {
+    const dialog = enrichDialogRef.current;
+    if (enrichTarget && dialog && !dialog.open) dialog.showModal();
+  }, [enrichTarget]);
 
   async function load() {
     try {
@@ -242,6 +257,9 @@ export function LibraryView() {
   const allTags = useMemo(() => [...new Set(items.flatMap((item) => item.tags ?? []))].sort((a, b) => a.localeCompare(b, "vi")), [items]);
   const untaggedCount = items.filter((item) => !(item.tags ?? []).length).length;
   const selectedVisible = visible.filter((item) => selectedIds.has(item.id));
+  const enrichCandidates = enrichTarget ? items.filter((item) => enrichTarget.ids.includes(item.id)) : [];
+  const enrichCount = enrichCandidates.filter((item) => item.source_language === "en"
+    && missingFields(item, enrichMode).some((field) => enrichFields.includes(field))).length;
 
   function toggleSelection(id: string) {
     setSelectedIds((current) => {
@@ -485,15 +503,13 @@ export function LibraryView() {
         <select aria-label={t("Lọc IELTS", "Filter by IELTS priority")} value={ieltsFilter} onChange={(event) => setIeltsFilter(event.target.value)}><option value="all">{t("Mọi mức IELTS", "Any IELTS priority")}</option><option value="unclassified">{t("Chưa rõ IELTS", "IELTS not classified")}</option>{Object.entries(relevance).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
         <select aria-label={t("Lọc lĩnh vực", "Filter by topic")} value={topicFilter} onChange={(event) => setTopicFilter(event.target.value)}><option value="all">{t("Mọi lĩnh vực", "Any topic")}</option>{topicKeys.map((topic) => <option key={topic} value={topic}>{topics[topic]}</option>)}</select>
         <select aria-label={t("Lọc tag", "Filter by tag")} value={tagFilter} onChange={(event) => setTagFilter(event.target.value)}><option value="all">{t("Mọi tag", "Any tag")}</option><option value="__untagged__">{t("Chưa có tag", "Without tags")}</option>{allTags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}</select>
-        <select aria-label={t("Lọc nội dung thiếu", "Filter missing fields")} value={missingFilter} onChange={(event) => setMissingFilter(event.target.value)}><option value="all">{t("Mọi nội dung", "All content")}</option><option value="any">{t("Có ô trống", "Any missing field")}</option>{(["definitions", "ipa", "examples", "synonyms", "antonyms", "collocations"] as EnrichField[]).map((field) => <option key={field} value={field}>{t("Thiếu", "Missing")} {field}</option>)}</select>
+        <select aria-label={t("Lọc nội dung thiếu", "Filter missing fields")} value={missingFilter} onChange={(event) => setMissingFilter(event.target.value)}><option value="all">{t("Mọi nội dung", "All content")}</option><option value="any">{t("Có ô trống", "Any missing field")}</option>{enrichFieldOptions.map((field) => <option key={field.value} value={field.value}>{t("Thiếu", "Missing")} {t(field.vi, field.en)}</option>)}</select>
         <button className="sort-button" onClick={() => setSort(sort === "newest" ? "oldest" : "newest")}><ArrowDownUp size={16} /> {sort === "newest" ? t("Mới nhất", "Newest") : t("Cũ nhất", "Oldest")}</button>
       </div>
       <div className="library-ai-actions">
         <button type="button" className="subtle-button" disabled={actionsBusy || !items.some((item) => item.source_language === "en" && (!item.cefr_level || !item.ielts_relevance))} onClick={() => classify(items.filter((item) => item.source_language === "en" && (!item.cefr_level || !item.ielts_relevance)).slice(0, 10).map((item) => item.id))}>{classifying && <LoaderCircle size={16} className="spin" />}{classifying ? t("Đang phân loại…", "Classifying…") : t("Phân loại 10 từ chưa có nhãn · 1 lượt AI", "Classify 10 unlabeled words · 1 AI request")}</button>
         <button type="button" className="subtle-button" disabled={loading || actionsBusy || !untaggedCount} onClick={tagAllUntagged}><Sparkles size={16} />{t(`Tự gắn tag AI · ${untaggedCount} từ chưa có tag`, `Auto-tag with AI · ${untaggedCount} untagged words`)}</button>
-        <label>{t("Nghĩa bổ sung", "Definition mode")} <select value={enrichMode} onChange={(event) => setEnrichMode(event.target.value as typeof enrichMode)} disabled={actionsBusy}><option value="en-en">{t("Anh–Anh", "English → English")}</option><option value="en-vi">{t("Anh–Việt", "English → Vietnamese")}</option><option value="vi-en">{t("Việt–Anh", "Vietnamese → English")}</option></select></label>
-        <label>{t("Nguồn", "Source")} <select value={enrichSource} disabled={actionsBusy} onChange={(event) => setEnrichSource(event.target.value as typeof enrichSource)}><option value="dictionary">{t("Từ điển trong extension", "Extension dictionary")}</option><option value="ai">AI</option></select></label>
-        <button type="button" className="subtle-button" disabled={loading || actionsBusy || !enrichFields.length || !visible.some((item) => item.source_language === "en" && missingFields(item, enrichMode).some((field) => enrichFields.includes(field)))} onClick={() => { void enrichMissing(); }}><Sparkles size={16} />{enriching ? t("Đang bổ sung…", "Enriching…") : t(`Bổ sung ô trống${selectedVisible.length ? ` (${selectedVisible.length} đã chọn)` : ""}`, `Fill missing fields${selectedVisible.length ? ` (${selectedVisible.length} selected)` : ""}`)}</button>
+        <button type="button" className="subtle-button" disabled={loading || actionsBusy || !(selectedVisible.length ? selectedVisible : visible).some((item) => item.source_language === "en")} onClick={() => setEnrichTarget({ ids: (selectedVisible.length ? selectedVisible : visible).map((item) => item.id), selected: selectedVisible.length > 0 })}><Sparkles size={16} />{enriching ? t("Đang bổ sung…", "Enriching…") : t(`Bổ sung ô trống${selectedVisible.length ? ` (${selectedVisible.length} đã chọn)` : ""}`, `Fill missing fields${selectedVisible.length ? ` (${selectedVisible.length} selected)` : ""}`)}</button>
         <small>{t("Áp dụng toàn kho · tối đa 10 từ/lượt AI · tự lưu tag.", "Entire library · up to 10 words per AI request · tags saved automatically.")}</small>
       </div>
       {tagging && <div className="tagging-progress">
@@ -506,8 +522,6 @@ export function LibraryView() {
         <progress value={enrichProgress.processed} max={enrichProgress.total || 1} aria-label={t("Tiến độ bổ sung", "Enrichment progress")} />
         <button type="button" className="subtle-button" disabled={stoppingEnrich} onClick={() => { stopEnrichRef.current = true; setStoppingEnrich(true); }}>{stoppingEnrich ? t("Đang dừng sau mục hiện tại…", "Stopping after current word…") : t("Dừng", "Stop")}</button>
       </div>}
-      <fieldset disabled={actionsBusy} className="enrichment-fields"><legend>{t("Chỉ bổ sung các ô trống đã chọn", "Fill selected missing fields only")}</legend>{(["definitions", "ipa", "examples", "synonyms", "antonyms", "collocations"] as EnrichField[]).map((field) => <label key={field}><input type="checkbox" checked={enrichFields.includes(field)} onChange={(event) => setEnrichFields((current) => event.target.checked ? [...current, field] : current.filter((value) => value !== field))} /> {field}</label>)}</fieldset>
-      <small>{enrichSource === "dictionary" ? t("Dùng bộ đã tải trong extension. Chọn nghĩa khi có nhiều kết quả; không tự gọi AI nếu thiếu.", "Uses downloaded extension dictionaries. Choose a sense for ambiguous words; missing data never triggers AI.") : t("Chỉ gọi AI khi bấm; kết quả đã có được dùng lại. Tối đa 100 mục mỗi lượt chạy.", "AI runs only after you click; completed results are reused. Up to 100 words per run.")}</small>
     </div>
 
     {(error || notice) && <div role={error ? "alert" : "status"} className={`notice ${error ? "error" : "success"}`}>{error || notice}<button onClick={() => { setError(""); setNotice(""); }} aria-label={t("Đóng thông báo", "Dismiss message")}><X size={16} /></button></div>}
@@ -537,7 +551,7 @@ export function LibraryView() {
       </details>}
       {item.note && <p className="note-line">{item.note}</p>}
       {item.source_text && <details className="source-details"><summary>{t("Xem câu nguồn", "View source sentence")}</summary><p>{item.source_text}</p></details>}
-      <div className="card-actions"><button disabled={actionsBusy} onClick={() => startEdit(item)}>{t("Chỉnh sửa", "Edit")}</button><button onClick={() => addFlashcard(item.id)} disabled={actionsBusy}>{pendingAction === `flashcard:${item.id}` ? <LoaderCircle size={14} className="spin" /> : <Layers3 size={14} />} Flashcard</button><button onClick={() => classify([item.id])} disabled={actionsBusy || item.source_language !== "en"}>{classifying ? <LoaderCircle size={14} className="spin" /> : null} {t("Gợi ý nhãn AI", "Suggest AI labels")}</button><button onClick={() => enrichMissing([item.id])} disabled={actionsBusy || item.source_language !== "en" || !missingFields(item, enrichMode).length}>{t("Bổ sung ô trống", "Fill missing fields")}</button><button onClick={() => remove(item.id)} className="danger" aria-label={t(`Xóa ${item.term}`, `Delete ${item.term}`)} disabled={actionsBusy}>{pendingAction === `delete:${item.id}` ? <LoaderCircle size={16} className="spin" /> : <Trash2 size={16} />}</button></div>
+      <div className="card-actions"><button disabled={actionsBusy} onClick={() => startEdit(item)}>{t("Chỉnh sửa", "Edit")}</button><button onClick={() => addFlashcard(item.id)} disabled={actionsBusy}>{pendingAction === `flashcard:${item.id}` ? <LoaderCircle size={14} className="spin" /> : <Layers3 size={14} />} Flashcard</button><button onClick={() => classify([item.id])} disabled={actionsBusy || item.source_language !== "en"}>{classifying ? <LoaderCircle size={14} className="spin" /> : null} {t("Gợi ý nhãn AI", "Suggest AI labels")}</button><button onClick={() => setEnrichTarget({ ids: [item.id], term: item.term })} disabled={actionsBusy || item.source_language !== "en"}>{t("Bổ sung ô trống", "Fill missing fields")}</button><button onClick={() => remove(item.id)} className="danger" aria-label={t(`Xóa ${item.term}`, `Delete ${item.term}`)} disabled={actionsBusy}>{pendingAction === `delete:${item.id}` ? <LoaderCircle size={16} className="spin" /> : <Trash2 size={16} />}</button></div>
     </article>)}</div></section>)}
 
     <div className="data-actions"><div><a className="subtle-button" href="/api/export?format=zip"><Download size={16} /> {t("Xuất ZIP đầy đủ", "Export full ZIP")}</a><input ref={zipImportRef} type="file" accept="application/zip,.zip" hidden onChange={(event) => importFile(event, "zip")} /><button className="subtle-button" disabled={actionsBusy} onClick={() => zipImportRef.current?.click()}><FileUp size={16} />{t("Nhập / tiếp tục ZIP", "Import / resume ZIP")}</button></div><span>{t("Dữ liệu của bạn", "Your data")}</span><div><a className="subtle-button" href="/api/export?format=json"><Download size={16} /> {t("Xuất JSON", "Export JSON")}</a><a className="subtle-button" href="/api/export?format=csv"><Download size={16} /> {t("Xuất CSV", "Export CSV")}</a><a className="subtle-button" href="/api/export?format=csv&sample=1"><Download size={16} /> {t("CSV mẫu", "Sample CSV")}</a><input ref={importRef} type="file" accept="application/json,.json" hidden onChange={(event) => importFile(event, "json")} /><button className="subtle-button" onClick={() => importRef.current?.click()} disabled={actionsBusy}>{pendingAction === "import:json" ? <LoaderCircle size={16} className="spin" /> : <FileUp size={16} />}{pendingAction === "import:json" ? t("Đang nhập…", "Importing…") : t("Nhập JSON", "Import JSON")}</button><input ref={csvImportRef} type="file" accept="text/csv,.csv" hidden onChange={(event) => importFile(event, "csv")} /><button className="subtle-button" onClick={() => csvImportRef.current?.click()} disabled={actionsBusy}>{pendingAction === "import:csv" ? <LoaderCircle size={16} className="spin" /> : <FileUp size={16} />}{pendingAction === "import:csv" ? t("Đang nhập…", "Importing…") : t("Nhập CSV", "Import CSV")}</button></div></div>
@@ -550,6 +564,16 @@ export function LibraryView() {
     {error && <div className="notice error">{language === "en" ? "Could not save this word." : error}</div>}
     <div className="modal-actions"><button className="subtle-button" onClick={() => setEditingId(null)} disabled={saving}>{t("Hủy", "Cancel")}</button><button className="primary-button" onClick={save} disabled={saving}>{saving && <LoaderCircle size={16} className="spin" />}{saving ? t("Đang lưu…", "Saving…") : t("Lưu mục từ", "Save word")}</button></div>
   </div></div>}
+  {enrichTarget && <dialog ref={enrichDialogRef} className="enrichment-dialog" aria-labelledby="enrichment-title" aria-describedby="enrichment-description" onClose={() => setEnrichTarget(null)}>
+    <div className="enrichment-dialog-header"><div><h2 id="enrichment-title">{t("Bổ sung ô trống", "Fill missing fields")}</h2><p id="enrichment-description">{enrichTarget.term ? t(`Chọn nội dung cần bổ sung cho “${enrichTarget.term}”.`, `Choose what to fill for “${enrichTarget.term}”.`) : enrichTarget.selected ? t(`Áp dụng cho ${enrichTarget.ids.length} từ đã chọn đang hiển thị.`, `Applies to ${enrichTarget.ids.length} selected visible words.`) : t(`Áp dụng cho ${enrichTarget.ids.length} từ đang hiển thị.`, `Applies to ${enrichTarget.ids.length} visible words.`)}</p></div><button type="button" className="enrichment-close" aria-label={t("Đóng", "Close")} onClick={() => enrichDialogRef.current?.close()}><X size={20} /></button></div>
+    <div className="enrichment-settings">
+      <label>{t("Ngôn ngữ nghĩa", "Definition language")}<select autoFocus value={enrichMode} onChange={(event) => setEnrichMode(event.target.value as typeof enrichMode)}><option value="en-en">{t("Anh–Anh", "English → English")}</option><option value="en-vi">{t("Anh–Việt", "English → Vietnamese")}</option><option value="vi-en">{t("Việt–Anh", "Vietnamese → English")}</option></select></label>
+      <label>{t("Nguồn bổ sung", "Source")}<select value={enrichSource} onChange={(event) => setEnrichSource(event.target.value as typeof enrichSource)}><option value="dictionary">{t("Từ điển trong extension", "Extension dictionary")}</option><option value="ai">AI</option></select></label>
+    </div>
+    <fieldset className="enrichment-fields"><legend>{t("Nội dung cần bổ sung", "Fields to fill")}</legend><div className="enrichment-field-grid">{enrichFieldOptions.map((field) => <label key={field.value}><input type="checkbox" checked={enrichFields.includes(field.value)} onChange={(event) => setEnrichFields((current) => event.target.checked ? [...current, field.value] : current.filter((value) => value !== field.value))} /><span>{t(field.vi, field.en)}</span></label>)}</div></fieldset>
+    <p className="enrichment-hint">{enrichSource === "dictionary" ? t("Dùng từ điển đã tải trong extension. Nếu có nhiều nghĩa, bạn sẽ được chọn; không tự gọi AI.", "Uses downloaded extension dictionaries. You'll choose when a word has multiple senses; AI is never called automatically.") : t("AI chỉ chạy khi bạn bắt đầu. Kết quả đã có sẽ được dùng lại.", "AI runs only when you start. Completed results are reused.")}</p>
+    <div className="enrichment-dialog-footer"><p aria-live="polite">{enrichFields.length ? t(`${Math.min(enrichCount, 100)} từ có nội dung phù hợp${enrichCount > 100 ? " · tối đa 100 từ mỗi lượt" : ""}`, `${Math.min(enrichCount, 100)} eligible words${enrichCount > 100 ? " · up to 100 per run" : ""}`) : t("Chọn ít nhất một nội dung.", "Select at least one field.")}</p><div className="modal-actions"><button type="button" className="subtle-button" onClick={() => enrichDialogRef.current?.close()}>{t("Hủy", "Cancel")}</button><button type="button" className="primary-button" disabled={!enrichFields.length || !enrichCount} onClick={() => { const ids = enrichTarget.ids; enrichDialogRef.current?.close(); void enrichMissing(ids); }}><Sparkles size={16} />{t("Bắt đầu bổ sung", "Start filling")}</button></div></div>
+  </dialog>}
   {dictionaryChoice && <div className="modal-backdrop"><div className="word-modal" role="dialog" aria-modal="true" aria-labelledby="dictionary-choice-title"><h2 id="dictionary-choice-title">{t("Chọn nghĩa cho", "Choose a sense for")} {dictionaryChoice.term}</h2><p>{t("Chỉ dùng nghĩa bạn chọn để điền ô trống. Nội dung đã có được giữ nguyên.", "Only the selected sense fills missing fields. Existing content is preserved.")}</p><div className="dictionary-choices">{dictionaryChoice.senses.map((sense, index) => <button autoFocus={index === 0} key={`${sense.id}-${index}`} className="subtle-button" onClick={() => dictionaryChoice.choose(sense)}>{sense.partOfSpeech && <strong>{sense.partOfSpeech} · </strong>}{sense.definitions?.join("; ") || sense.sourceTerm || t("Chưa có nghĩa", "No definition")}</button>)}</div><div className="modal-actions"><button className="subtle-button" onClick={() => dictionaryChoice.choose(null)}>{t("Bỏ qua từ này", "Skip word")}</button><button className="subtle-button" onClick={() => { stopEnrichRef.current = true; dictionaryChoice.choose(null); }}>{t("Dừng", "Stop")}</button></div></div></div>}
   </main>;
 }

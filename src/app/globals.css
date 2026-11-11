@@ -495,10 +495,34 @@ html[data-theme="dark"] *::-webkit-scrollbar-thumb:hover{background:#a0e957;back
 .suggestion-ai-tags{margin:12px 0}
 .suggestion-ai-tags .learning-tags{margin-top:7px}
 @media(max-width:700px){.library-bulk-actions>label,.tagging-progress>div{width:100%}.library-bulk-actions>span{flex-basis:100%}}
-/* Enrichment controls share the library's existing form styles. */
-.enrichment-fields { display:flex; flex-wrap:wrap; gap:10px 18px; margin:14px 0; padding:12px 16px; border:1px solid var(--border, #dbe3ef); border-radius:10px; }
-.enrichment-fields label { display:flex; align-items:center; gap:6px; font-size:13px; }
-.enrichment-fields input { width:auto; min-height:0; }
-.enrichment-fields legend { padding:0 6px; font-size:13px; }
+/* Library controls and enrichment dialog. */
+.library-toolbar{justify-content:flex-start;gap:14px}
+.library-toolbar .search-box{min-height:40px;min-width:min(280px,100%);padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.library-toolbar .search-box input{background:transparent;font-size:13px}
+.library-toolbar .search-box input::placeholder{color:var(--muted);opacity:1}
+.library-toolbar .filter-row select,.library-toolbar .filter-row input,.library-toolbar .sort-button,.library-ai-actions .subtle-button{min-height:40px;font-size:13px}
+.library-ai-actions{gap:8px}
+.library-ai-actions small{margin-top:2px}
+.enrichment-dialog{box-sizing:border-box;width:min(540px,calc(100% - 32px));max-height:min(90dvh,760px);overflow:auto;margin:auto;padding:24px;border:0;border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 20px 64px #0003}
+.enrichment-dialog::backdrop{background:rgba(20,25,20,.48)}
+.enrichment-dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.enrichment-dialog-header h2{margin:0;font-size:21px;line-height:1.25;letter-spacing:-.025em}
+.enrichment-dialog-header p,.enrichment-hint{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+.enrichment-close{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer}
+.enrichment-close:hover{background:var(--canvas);color:var(--ink)}
+.enrichment-settings{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.enrichment-settings label{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:650}
+.enrichment-settings select{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-weight:400}
+.enrichment-fields{min-width:0;margin:22px 0 0;padding:0;border:0}
+.enrichment-fields legend{padding:0;margin-bottom:10px;font-size:13px;font-weight:700}
+.enrichment-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.enrichment-field-grid label{display:flex;align-items:center;gap:10px;min-height:42px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px;line-height:1.35;cursor:pointer}
+.enrichment-field-grid label:has(input:checked){border-color:#83bd4b;background:color-mix(in srgb, var(--surface) 92%, #78b82f)}
+.enrichment-field-grid input{width:17px;height:17px;flex:none;margin:0;accent-color:#78b82f}
+.enrichment-hint{margin-top:14px}
+.enrichment-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.enrichment-dialog-footer p{margin:0;color:var(--muted);font-size:12px;line-height:1.4}
+.enrichment-dialog-footer .modal-actions{margin-left:auto;padding:0;border:0}
+@media(max-width:540px){.enrichment-dialog{padding:20px}.enrichment-settings{grid-template-columns:1fr}.enrichment-dialog-footer .modal-actions{width:100%}.enrichment-dialog-footer .modal-actions button{flex:1}}
 .dictionary-choices { display:flex; flex-direction:column; gap:10px; max-height:55vh; overflow:auto; margin:16px 0; }
 .dictionary-choices button { display:block; text-align:left; white-space:normal; line-height:1.5; padding:12px; }
