@@ -1,22 +1,34 @@
 <!doctype html>
-<html lang="en">
-  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="options.css"><title>Phrasebook settings</title></head>
+<html lang="en" data-phrasebook>
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="controls.css"><link rel="stylesheet" href="options.css"><title>Phrasebook settings</title></head>
   <body>
     <main>
       <h1>Phrasebook settings</h1>
-      <p>Configure your Phrasebook connection. Use a public Supabase publishable key, never a service role key.</p>
       <form id="settings">
+        <h2>General</h2>
+        <label class="toggle">Appearance
+          <select id="appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+        </label>
+        <label class="toggle">Interactive YouTube captions<input id="youtubeEnabled" type="checkbox" checked></label>
+        <details id="advanced">
+          <summary>Connection settings</summary>
+          <p class="hint">Use your public Supabase key. Keep your service role key private.</p>
         <label>Phrasebook web address<input id="appOrigin" type="url" required placeholder="https://phrasebook.example.com"></label>
         <label>Supabase URL<input id="supabaseUrl" type="url" required placeholder="https://project.supabase.co"></label>
         <label>Supabase publishable / anon key<input id="supabaseAnonKey" type="password" required autocomplete="off"></label>
         <label>Google OAuth client ID (Web application)<input id="googleClientId" type="text" required placeholder="...apps.googleusercontent.com"></label>
         <label>Dictionary manifest URL<input id="manifestUrl" type="url" placeholder="https://dictionary.example.com/manifest.json"></label>
-        <label class="toggle"><input id="youtubeEnabled" type="checkbox" checked> Enable interactive YouTube captions</label>
-        <div class="actions"><button type="submit">Save settings</button><button id="signIn" type="button">Sign in with Google</button></div>
-        <button id="signOut" class="secondary" type="button">Sign out</button>
+        </details>
+        <button class="primary" type="submit">Save settings</button>
       </form>
-      <p class="hint">Your email is sent during sign-in. While signed in, a lookup sends the selected word to check your library. Saving sends the word, selected meaning, source URL and context. AI receives the word and context only when you request it. Downloaded dictionaries work locally.</p>
+      <section>
+        <h2>Account</h2>
+        <p id="account"></p>
+        <button id="signIn" type="button">Sign in with Google</button>
+        <button id="signOut" type="button" hidden>Sign out</button>
+      </section>
       <p id="status" role="status"></p>
+      <p class="hint">Downloaded dictionaries work offline. Signed-in lookups check your library. For missing phrases of three or more words, bilingual lookup sends the selection to Google Translate, then to AI if translation fails. Fill with AI includes the surrounding context. Saving includes the selected meaning, source URL and context.</p>
     </main>
     <script type="module" src="options.mjs"></script>
   </body>

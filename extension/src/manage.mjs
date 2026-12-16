@@ -1,3 +1,4 @@
+import "./appearance.mjs";
 const $ = (selector) => document.querySelector(selector);
 const labels = { "en-en": "English → English", "en-vi": "English → Vietnamese", "vi-en": "Vietnamese → English" };
 let data = { queue: [], packages: [] }, limit = 50;
@@ -28,9 +29,18 @@ function render() {
     if (active?.license) info.append(element("p", active.license, "hint"));
     if (active?.attributionUrl && /^https?:\/\//.test(active.attributionUrl)) { const link = element("a", "Dictionary sources and attribution"); link.href = active.attributionUrl; link.target = "_blank"; link.rel = "noreferrer"; info.append(link); }
     row.append(info);
-    if (versions.length) row.append(action("Remove dictionary", async () => {
+    const controls = element("div", "", "actions");
+    controls.append(action(active ? "Update" : "Download", async () => {
+      const { manifestUrl } = await send("get-config");
+      if (!manifestUrl) throw new Error("Set the dictionary manifest URL in Settings first.");
+      $("#status").textContent = "Downloading " + labels[mode] + "…";
+      await send("install-dictionary", { mode, manifestUrl });
+      $("#status").textContent = labels[mode] + " is ready.";
+    }));
+    if (versions.length) controls.append(action("Remove dictionary", async () => {
       if (confirm(`Remove all downloaded versions of ${labels[mode]}? Saved words and the sync queue will be kept.`)) await send("remove-dictionary", { mode });
     }));
+    row.append(controls);
     $("#packages").append(row);
   }
   $("#storage").textContent = data.storage ? `Extension storage: ${bytes(data.storage.usage)} used / ${bytes(data.storage.quota)} available quota. Download sizes below exclude database indexes.` : "Storage estimate unavailable.";

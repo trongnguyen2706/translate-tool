@@ -1,0 +1,21 @@
+html[data-phrasebook], #phrasebook-extension-root {
+  --paper: light-dark(#fff, #17263a);
+  --sky: light-dark(#e3e9fa, #0e172c);
+  --text: light-dark(#101525, #edf5ff);
+  --sub: light-dark(#435371, #b9cbe4);
+  --edge: light-dark(#dce7f2, #30455e);
+  --tint: light-dark(#eaf4ff, #233e5d);
+  --accent: light-dark(#285a91, #b8d8fa);
+  --action: #b8d8fa;
+  --hover: #9fcafa;
+  --navy: #14365b;
+  --focus: light-dark(#3879bb, #8cbff2);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --horizon: radial-gradient(ellipse 78% 38% at 52% 34%, #4088ff99, transparent 78%),
+    linear-gradient(180deg, #060b21, #10265b 12%, #245bc2 23%, light-dark(#91b6ff, #143c7b) 44%, var(--sky) 84%);
+  --glass: linear-gradient(115deg, light-dark(#f8faffed, #192943f7), light-dark(#e4eeffe8, #14213cf7));
+  --frost: light-dark(#ffffff8a, #182b4cbd);
+  --rim: light-dark(#ffffffc9, #9dbbff4d);
+  --depth: 0 16px 44px #0f37731c, inset 0 2px 4px var(--rim);
+  --black: #080a10;
+}

@@ -160,6 +160,8 @@ export function LibraryView() {
   const relevance = language === "en" ? relevanceLabelsEn : relevanceLabels;
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
+  const [compact, setCompact] = useState(false);
+  const [tools, setTools] = useState<"filters" | "actions" | null>(null);
   const [query, setQuery] = useState("");
   const [period, setPeriod] = useState<Period>("all");
   const [anchor, setAnchor] = useState(() => localDate(new Date().toISOString()));
@@ -490,12 +492,21 @@ export function LibraryView() {
 
   return <main className="library-page"><div className="page-container">
     {importProgress && <div className="tagging-progress" role="status"><span>{t("Nhập backup", "Import backup")}: {importProgress.done}/{importProgress.total}</span><progress value={importProgress.done} max={importProgress.total} /><button onClick={() => { stopImportRef.current = true; }}>{t("Dừng sau phần này", "Stop after this part")}</button></div>}
-    <EnrichmentHistory />
-    <div className="page-heading"><div><span className="eyebrow">{t("Học theo ngữ cảnh", "Learn in context")}</span><h1>{t("Kho từ của bạn", "Your vocabulary")}</h1><p>{t(`${items.length} từ và cụm từ đã lưu`, `${items.length} saved words and phrases`)}</p></div><button className="primary-button" disabled={actionsBusy} onClick={() => startEdit()}><Plus size={18} /> {t("Thêm từ", "Add word")}</button></div>
+    <div className="page-heading"><div><h1>{t("Kho từ của bạn", "Your vocabulary")}</h1><p>{t(`${items.length} từ và cụm từ đã lưu`, `${items.length} saved words and phrases`)}</p></div><button className="primary-button" disabled={actionsBusy} onClick={() => startEdit()}><Plus size={18} /> {t("Thêm từ", "Add word")}</button></div>
 
     <div className="library-toolbar">
       <label className="search-box"><Search size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Tìm từ, nghĩa hoặc collocation", "Search words, meanings or collocations")} aria-label={t("Tìm trong kho từ", "Search vocabulary")} /></label>
-      <div className="filter-row">
+      <button className="subtle-button" aria-expanded={tools === "filters"} onClick={() => setTools(tools === "filters" ? null : "filters")}>
+        {t("Bộ lọc", "Filters")} {[period, levelFilter, ieltsFilter, topicFilter, tagFilter, missingFilter].filter(value => value !== "all").length || ""}
+      </button>
+      <button className="subtle-button" aria-expanded={tools === "actions"} onClick={() => setTools(tools === "actions" ? null : "actions")}>
+        {t("Công cụ", "Tools")}
+      </button>
+      <button className="subtle-button" aria-pressed={compact} onClick={() => setCompact(!compact)}>
+        {t("Thu gọn", "Compact")}
+      </button>
+    </div>
+    {tools === "filters" && <div className="filter-row library-panel">
         <select aria-label={t("Lọc theo thời gian", "Filter by time")} value={period} onChange={(event) => setPeriod(event.target.value as Period)}><option value="all">{t("Mọi thời gian", "Any time")}</option><option value="day">{t("Theo ngày", "By date")}</option><option value="week">{t("Theo tuần", "By week")}</option><option value="month">{t("Theo tháng", "By month")}</option><option value="weekday">{t("Theo thứ", "By weekday")}</option></select>
         {(period === "day" || period === "week" || period === "month") && <input type="date" aria-label={t("Chọn ngày tham chiếu", "Choose reference date")} value={anchor} onChange={(event) => setAnchor(event.target.value)} />}
         {period === "weekday" && <select aria-label={t("Chọn thứ", "Choose weekday")} value={weekday} onChange={(event) => setWeekday(event.target.value)}>{["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day, index) => <option key={day} value={(index + 1) % 7}>{t(index === 6 ? "Chủ nhật" : `Thứ ${index + 2}`, day)}</option>)}</select>}
@@ -505,8 +516,15 @@ export function LibraryView() {
         <select aria-label={t("Lọc tag", "Filter by tag")} value={tagFilter} onChange={(event) => setTagFilter(event.target.value)}><option value="all">{t("Mọi tag", "Any tag")}</option><option value="__untagged__">{t("Chưa có tag", "Without tags")}</option>{allTags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}</select>
         <select aria-label={t("Lọc nội dung thiếu", "Filter missing fields")} value={missingFilter} onChange={(event) => setMissingFilter(event.target.value)}><option value="all">{t("Mọi nội dung", "All content")}</option><option value="any">{t("Có ô trống", "Any missing field")}</option>{enrichFieldOptions.map((field) => <option key={field.value} value={field.value}>{t("Thiếu", "Missing")} {t(field.vi, field.en)}</option>)}</select>
         <button className="sort-button" onClick={() => setSort(sort === "newest" ? "oldest" : "newest")}><ArrowDownUp size={16} /> {sort === "newest" ? t("Mới nhất", "Newest") : t("Cũ nhất", "Oldest")}</button>
-      </div>
-      <div className="library-ai-actions">
+    </div>}
+    <div className="library-operations">
+      <div className="library-ai-actions library-panel" hidden={tools !== "actions"}>
+        <EnrichmentHistory />
+        <details className="source-details">
+          <summary>{t("Nhập và xuất dữ liệu", "Import and export")}</summary>
+    <div className="data-actions"><div><a className="subtle-button" href="/api/export?format=zip"><Download size={16} /> {t("Xuất ZIP đầy đủ", "Export full ZIP")}</a><input ref={zipImportRef} type="file" accept="application/zip,.zip" hidden onChange={(event) => importFile(event, "zip")} /><button className="subtle-button" disabled={actionsBusy} onClick={() => zipImportRef.current?.click()}><FileUp size={16} />{t("Nhập / tiếp tục ZIP", "Import / resume ZIP")}</button></div><span>{t("Dữ liệu của bạn", "Your data")}</span><div><a className="subtle-button" href="/api/export?format=json"><Download size={16} /> {t("Xuất JSON", "Export JSON")}</a><a className="subtle-button" href="/api/export?format=csv"><Download size={16} /> {t("Xuất CSV", "Export CSV")}</a><a className="subtle-button" href="/api/export?format=csv&sample=1"><Download size={16} /> {t("CSV mẫu", "Sample CSV")}</a><input ref={importRef} type="file" accept="application/json,.json" hidden onChange={(event) => importFile(event, "json")} /><button className="subtle-button" onClick={() => importRef.current?.click()} disabled={actionsBusy}>{pendingAction === "import:json" ? <LoaderCircle size={16} className="spin" /> : <FileUp size={16} />}{pendingAction === "import:json" ? t("Đang nhập…", "Importing…") : t("Nhập JSON", "Import JSON")}</button><input ref={csvImportRef} type="file" accept="text/csv,.csv" hidden onChange={(event) => importFile(event, "csv")} /><button className="subtle-button" onClick={() => csvImportRef.current?.click()} disabled={actionsBusy}>{pendingAction === "import:csv" ? <LoaderCircle size={16} className="spin" /> : <FileUp size={16} />}{pendingAction === "import:csv" ? t("Đang nhập…", "Importing…") : t("Nhập CSV", "Import CSV")}</button></div></div>
+    <p className="import-hint">{t("CSV chỉ nhập kho từ. Tải CSV mẫu để xem tên cột; nhiều collocation, kỹ năng, lĩnh vực và tag trong một ô cách nhau bằng dấu chấm phẩy (;). Từ nhập được gắn tag “Đã nhập”. Tệp tối đa 2 MB.", "CSV imports vocabulary only. Download the sample for column names; separate multiple values with semicolons (;). Imported words receive the Imported tag. Maximum file size: 2 MB.")}</p>
+        </details>
         <button type="button" className="subtle-button" disabled={actionsBusy || !items.some((item) => item.source_language === "en" && (!item.cefr_level || !item.ielts_relevance))} onClick={() => classify(items.filter((item) => item.source_language === "en" && (!item.cefr_level || !item.ielts_relevance)).slice(0, 10).map((item) => item.id))}>{classifying && <LoaderCircle size={16} className="spin" />}{classifying ? t("Đang phân loại…", "Classifying…") : t("Phân loại 10 từ chưa có nhãn · 1 lượt AI", "Classify 10 unlabeled words · 1 AI request")}</button>
         <button type="button" className="subtle-button" disabled={loading || actionsBusy || !untaggedCount} onClick={tagAllUntagged}><Sparkles size={16} />{t(`Tự gắn tag AI · ${untaggedCount} từ chưa có tag`, `Auto-tag with AI · ${untaggedCount} untagged words`)}</button>
         <button type="button" className="subtle-button" disabled={loading || actionsBusy || !(selectedVisible.length ? selectedVisible : visible).some((item) => item.source_language === "en")} onClick={() => setEnrichTarget({ ids: (selectedVisible.length ? selectedVisible : visible).map((item) => item.id), selected: selectedVisible.length > 0 })}><Sparkles size={16} />{enriching ? t("Đang bổ sung…", "Enriching…") : t(`Bổ sung ô trống${selectedVisible.length ? ` (${selectedVisible.length} đã chọn)` : ""}`, `Fill missing fields${selectedVisible.length ? ` (${selectedVisible.length} selected)` : ""}`)}</button>
@@ -528,12 +546,14 @@ export function LibraryView() {
 
     {!loading && visible.length > 0 && <div className="library-bulk-actions" aria-label={t("Thao tác hàng loạt", "Bulk actions")}>
       <label className="vocab-select"><input type="checkbox" checked={selectedVisible.length === visible.length} ref={(node) => { if (node) node.indeterminate = selectedVisible.length > 0 && selectedVisible.length < visible.length; }} disabled={actionsBusy} onChange={(event) => setSelectedIds(event.target.checked ? new Set(visible.map((item) => item.id)) : new Set())} />{t(`Chọn tất cả ${visible.length} từ đang hiển thị`, `Select all ${visible.length} visible words`)}</label>
+      {selectedIds.size > 0 && <>
       <span>{t(`Đã chọn ${selectedVisible.length} từ đang hiển thị`, `${selectedVisible.length} visible words selected`)}</span>
-      {selectedIds.size > 0 && <button type="button" className="subtle-button" disabled={actionsBusy} onClick={() => setSelectedIds(new Set())}>{t("Bỏ chọn", "Clear selection")}</button>}
+      <button type="button" className="subtle-button" disabled={actionsBusy} onClick={() => setSelectedIds(new Set())}>{t("Bỏ chọn", "Clear selection")}</button>
       <button type="button" className="subtle-button danger" disabled={actionsBusy || !selectedVisible.length} onClick={removeSelected}>{pendingAction === "bulk-delete" ? <LoaderCircle size={16} className="spin" /> : <Trash2 size={16} />}{pendingAction === "bulk-delete" ? t("Đang xóa…", "Deleting…") : t(`Xóa đã chọn (${selectedVisible.length})`, `Delete selected (${selectedVisible.length})`)}</button>
+      </>}
     </div>}
 
-    {loading ? <div className="empty-state" role="status"><LoaderCircle size={26} className="spin" /><h2>{t("Đang tải kho từ…", "Loading vocabulary…")}</h2></div> : visible.length === 0 ? <div className="empty-state"><BookOpen size={28} /><h2>{items.length ? t("Không có mục nào khớp bộ lọc", "No items match these filters") : t("Kho từ đang trống", "Your vocabulary is empty")}</h2><p>{items.length ? t("Thử đổi từ khóa hoặc khoảng thời gian.", "Try another search or time range.") : t("Dịch một đoạn văn rồi lưu từ được gợi ý, hoặc thêm từ thủ công.", "Translate a passage and save suggestions, or add a word manually.")}</p></div> : groups.map((group) => <section className="vocab-group" key={group.title}><h2>{group.title}<span>{group.items.length}</span></h2><div className="vocab-grid">{group.items.map((item) => <article className="vocab-card" data-selected={selectedIds.has(item.id)} key={item.id}>
+    {loading ? <div className="empty-state" role="status"><LoaderCircle size={26} className="spin" /><h2>{t("Đang tải kho từ…", "Loading vocabulary…")}</h2></div> : visible.length === 0 ? <div className="empty-state"><BookOpen size={28} /><h2>{items.length ? t("Không có mục nào khớp bộ lọc", "No items match these filters") : t("Kho từ đang trống", "Your vocabulary is empty")}</h2><p>{items.length ? t("Thử đổi từ khóa hoặc khoảng thời gian.", "Try another search or time range.") : t("Dịch một đoạn văn rồi lưu từ được gợi ý, hoặc thêm từ thủ công.", "Translate a passage and save suggestions, or add a word manually.")}</p></div> : groups.map((group) => <section className="vocab-group" key={group.title}><h2>{group.title}<span>{group.items.length}</span></h2><div className="vocab-grid" data-compact={compact}>{group.items.map((item) => <article className="vocab-card" data-selected={selectedIds.has(item.id)} key={item.id}>
       <div className="vocab-card-top"><label className="vocab-select"><input type="checkbox" checked={selectedIds.has(item.id)} onChange={() => toggleSelection(item.id)} disabled={actionsBusy} aria-label={t(`Chọn ${item.term}`, `Select ${item.term}`)} /><span className="type-pill">{item.kind === "phrase" ? t("Cụm từ", "Phrase") : t("Từ", "Word")}</span></label><span className="card-date">{localDate(item.created_at)}</span></div>
       <h3>{item.term}</h3>
       {item.meaning_vi && <p className="meaning">{item.meaning_vi}</p>}
@@ -551,11 +571,17 @@ export function LibraryView() {
       </details>}
       {item.note && <p className="note-line">{item.note}</p>}
       {item.source_text && <details className="source-details"><summary>{t("Xem câu nguồn", "View source sentence")}</summary><p>{item.source_text}</p></details>}
-      <div className="card-actions"><button disabled={actionsBusy} onClick={() => startEdit(item)}>{t("Chỉnh sửa", "Edit")}</button><button onClick={() => addFlashcard(item.id)} disabled={actionsBusy}>{pendingAction === `flashcard:${item.id}` ? <LoaderCircle size={14} className="spin" /> : <Layers3 size={14} />} Flashcard</button><button onClick={() => classify([item.id])} disabled={actionsBusy || item.source_language !== "en"}>{classifying ? <LoaderCircle size={14} className="spin" /> : null} {t("Gợi ý nhãn AI", "Suggest AI labels")}</button><button onClick={() => setEnrichTarget({ ids: [item.id], term: item.term })} disabled={actionsBusy || item.source_language !== "en"}>{t("Bổ sung ô trống", "Fill missing fields")}</button><button onClick={() => remove(item.id)} className="danger" aria-label={t(`Xóa ${item.term}`, `Delete ${item.term}`)} disabled={actionsBusy}>{pendingAction === `delete:${item.id}` ? <LoaderCircle size={16} className="spin" /> : <Trash2 size={16} />}</button></div>
+      <div className="card-actions"><button disabled={actionsBusy} onClick={() => startEdit(item)}>{t("Chỉnh sửa", "Edit")}</button><button onClick={() => addFlashcard(item.id)} disabled={actionsBusy}>{pendingAction === `flashcard:${item.id}` ? <LoaderCircle size={14} className="spin" /> : <Layers3 size={14} />} Flashcard</button>
+        <details className="word-actions">
+          <summary>{t("Thêm", "More")}</summary>
+          <button onClick={() => classify([item.id])} disabled={actionsBusy || item.source_language !== "en"}>{classifying ? <LoaderCircle size={14} className="spin" /> : null} {t("Gợi ý nhãn AI", "Suggest AI labels")}</button>
+          <button onClick={() => setEnrichTarget({ ids: [item.id], term: item.term })} disabled={actionsBusy || item.source_language !== "en"}>{t("Bổ sung ô trống", "Fill missing fields")}</button>
+          <button onClick={() => remove(item.id)} className="danger" aria-label={t(`Xóa ${item.term}`, `Delete ${item.term}`)} disabled={actionsBusy}>{pendingAction === `delete:${item.id}` ? <LoaderCircle size={16} className="spin" /> : <Trash2 size={16} />}</button>
+        </details>
+      </div>
     </article>)}</div></section>)}
 
-    <div className="data-actions"><div><a className="subtle-button" href="/api/export?format=zip"><Download size={16} /> {t("Xuất ZIP đầy đủ", "Export full ZIP")}</a><input ref={zipImportRef} type="file" accept="application/zip,.zip" hidden onChange={(event) => importFile(event, "zip")} /><button className="subtle-button" disabled={actionsBusy} onClick={() => zipImportRef.current?.click()}><FileUp size={16} />{t("Nhập / tiếp tục ZIP", "Import / resume ZIP")}</button></div><span>{t("Dữ liệu của bạn", "Your data")}</span><div><a className="subtle-button" href="/api/export?format=json"><Download size={16} /> {t("Xuất JSON", "Export JSON")}</a><a className="subtle-button" href="/api/export?format=csv"><Download size={16} /> {t("Xuất CSV", "Export CSV")}</a><a className="subtle-button" href="/api/export?format=csv&sample=1"><Download size={16} /> {t("CSV mẫu", "Sample CSV")}</a><input ref={importRef} type="file" accept="application/json,.json" hidden onChange={(event) => importFile(event, "json")} /><button className="subtle-button" onClick={() => importRef.current?.click()} disabled={actionsBusy}>{pendingAction === "import:json" ? <LoaderCircle size={16} className="spin" /> : <FileUp size={16} />}{pendingAction === "import:json" ? t("Đang nhập…", "Importing…") : t("Nhập JSON", "Import JSON")}</button><input ref={csvImportRef} type="file" accept="text/csv,.csv" hidden onChange={(event) => importFile(event, "csv")} /><button className="subtle-button" onClick={() => csvImportRef.current?.click()} disabled={actionsBusy}>{pendingAction === "import:csv" ? <LoaderCircle size={16} className="spin" /> : <FileUp size={16} />}{pendingAction === "import:csv" ? t("Đang nhập…", "Importing…") : t("Nhập CSV", "Import CSV")}</button></div></div>
-    <p className="import-hint">{t("CSV chỉ nhập kho từ. Tải CSV mẫu để xem tên cột; nhiều collocation, kỹ năng, lĩnh vực và tag trong một ô cách nhau bằng dấu chấm phẩy (;). Từ nhập được gắn tag “Đã nhập”. Tệp tối đa 2 MB.", "CSV imports vocabulary only. Download the sample for column names; separate multiple values with semicolons (;). Imported words receive the Imported tag. Maximum file size: 2 MB.")}</p>
+
   </div>
 
   {editingId && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditingId(null); }}><div className="edit-modal" role="dialog" aria-modal="true" aria-label={editingId === "new" ? t("Thêm từ", "Add word") : t("Chỉnh sửa từ", "Edit word")}>

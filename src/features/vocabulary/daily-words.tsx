@@ -109,7 +109,10 @@ export function DailyWords() {
       <div className="daily-header-actions"><input type="date" aria-label={t("Ngày học", "Study date")} value={studyDate} disabled={!!busy} onChange={(event) => { setLoading(true); setDailySet(null); setItems([]); setStudyDate(event.target.value); }} /><button type="button" className="subtle-button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>{expanded ? t("Thu gọn", "Collapse") : t("Mở bộ học", "Open study set")}<ChevronDown size={15} className={expanded ? "rotate" : ""} /></button></div>
     </div>
     {expanded && <div className="daily-body">
-      <div className="daily-filters">
+      {dailySet && items.length > 0 && <progress className="review-progress" value={studied} max={items.length} aria-label={t("Số từ đã học", "Words studied")} />}
+      <details className="study-filters">
+        <summary>{t("Tùy chỉnh bộ từ", "Customize study set")}</summary>
+        <div className="daily-filters">
         <label>{t("Số từ", "Word count")}<select value={count} onChange={(event) => setCount(Number(event.target.value))}><option value={5}>5</option><option value={10}>10</option><option value={20}>20</option><option value={30}>30</option></select></label>
         <label>{t("Ngày đã nhập", "Date added")}<select value={filters.createdMode} onChange={(event) => setFilters({ ...filters, createdMode: event.target.value as DailyFilters["createdMode"], createdDate: filters.createdDate ?? vietnamDate(), createdWeekday: filters.createdWeekday ?? 1 })}><option value="all">{t("Mọi ngày", "Any day")}</option><option value="date">{t("Ngày cụ thể", "Specific date")}</option><option value="weekday">{t("Thứ trong tuần", "Day of week")}</option></select></label>
         {filters.createdMode === "date" && <label>{t("Chọn ngày", "Choose date")}<input type="date" value={filters.createdDate ?? vietnamDate()} onChange={(event) => setFilters({ ...filters, createdDate: event.target.value })} /></label>}
@@ -121,7 +124,8 @@ export function DailyWords() {
         <label>{t("Lĩnh vực", "Topic")}<select value={filters.topic} onChange={(event) => setFilters({ ...filters, topic: event.target.value as DailyFilters["topic"] })}><option value="all">{t("Mọi lĩnh vực", "Any topic")}</option>{topicKeys.map((topic) => <option key={topic} value={topic}>{topics[topic]}</option>)}</select></label>
         <label>Tag<input value={filters.tag} onChange={(event) => setFilters({ ...filters, tag: event.target.value })} placeholder={t("Ví dụ: IELTS Vocabulary", "Example: IELTS Vocabulary")} /></label>
         <label>{t("Loại", "Type")}<select value={filters.kind} onChange={(event) => setFilters({ ...filters, kind: event.target.value as DailyFilters["kind"] })}><option value="all">{t("Từ và cụm từ", "Words and phrases")}</option><option value="word">{t("Từ", "Word")}</option><option value="phrase">{t("Cụm từ", "Phrase")}</option></select></label>
-      </div>
+        </div>
+      </details>
       <div className="daily-action-row"><button type="button" className="primary-button" onClick={createSet} disabled={!!busy || loading}>{busy === "set" ? <LoaderCircle size={16} className="spin" /> : dailySet ? <RefreshCw size={16} /> : <BookOpenCheck size={16} />}{busy === "set" ? t("Đang tạo bộ…", "Creating set…") : dailySet ? t("Tạo lại bộ", "Regenerate set") : t("Tạo bộ học", "Create study set")}</button>{dailySet && items.length > 0 && <button type="button" className="subtle-button" onClick={createFlashcards} disabled={!!busy}>{busy === "flashcards" ? <LoaderCircle size={16} className="spin" /> : <Layers3 size={16} />}{busy === "flashcards" ? t("Đang tạo thẻ…", "Creating cards…") : t("Tạo flashcard từ bộ này", "Create flashcards from this set")}</button>}<span>{t("Chỉ lấy từ tiếng Anh đã lưu; không dùng lượt AI.", "Uses saved English words; no AI request is used.")}</span></div>
       {error && <p className="daily-feedback error" role="alert">{language === "en" ? "Could not complete the request. Check whether migrations 002 and 003 have been applied." : error}</p>}
       {message && <p className="daily-feedback" role="status">{message}</p>}
@@ -136,7 +140,7 @@ export function DailyWords() {
 export function DailyWordsPageView() {
   const { t } = usePreferences();
   return <main className="library-page"><div className="page-container daily-page">
-    <div className="page-heading"><div><span className="eyebrow">{t("Học mỗi ngày", "Daily practice")}</span><h1>{t("Từ vựng hôm nay", "Today's words")}</h1><p>{t("Chọn ngày và điều kiện để tạo bộ từ từ Kho từ của bạn.", "Choose a date and filters to build a study set from your vocabulary.")}</p></div></div>
+    <div className="page-heading"><div><h1>{t("Từ vựng hôm nay", "Today's words")}</h1><p>{t("Chọn ngày và điều kiện để tạo bộ từ từ Kho từ của bạn.", "Choose a date and filters to build a study set from your vocabulary.")}</p></div></div>
     <DailyWords />
   </div></main>;
 }

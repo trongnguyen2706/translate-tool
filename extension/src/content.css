@@ -2,8 +2,8 @@
 #movie_player .ytp-caption-segment, #movie_player .pbx-word { -webkit-user-select: text !important; user-select: text !important; }
 .pbx-word { color: inherit; font: inherit; cursor: pointer; border-radius: .18em; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: color 70ms ease-out, background-color 90ms ease-out; }
 #movie_player.pbx-word-target { cursor: pointer; }
-.pbx-word:hover, .pbx-word.pbx-hover, .pbx-word.pbx-active, .pbx-word:focus-visible { color: #7dd3fc !important; background-color: rgba(56, 189, 248, .14) !important; box-shadow: none; }
-.pbx-word.pbx-active { color: #38bdf8 !important; background-color: rgba(56, 189, 248, .22) !important; }
+.pbx-word:hover, .pbx-word.pbx-hover, .pbx-word.pbx-active, .pbx-word:focus-visible { color: #d5eaff !important; background-color: rgba(140, 191, 242, .14) !important; box-shadow: none; }
+.pbx-word.pbx-active { color: #b8d8fa !important; background-color: rgba(140, 191, 242, .22) !important; }
 .pbx-word:focus-visible { outline: 2px solid #bae6fd; outline-offset: 2px; }
-.pbx-caption-mark { text-decoration: underline; text-decoration-color: rgba(56, 189, 248, .9); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.pbx-caption-mark { text-decoration: underline; text-decoration-color: rgba(140, 191, 242, .9); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .pbx-word { transition: none; } }

@@ -8,6 +8,9 @@ import { fileURLToPath } from "node:url";
 // The sole source substitution enables the YouTube branch on localhost.
 const root = new URL("../", import.meta.url);
 const routes = {
+  "/palette.css": ["extension/src/palette.css", "text/css"],
+  "/controls.css": ["extension/src/controls.css", "text/css"],
+  "/appearance.mjs": ["extension/src/appearance.mjs", "text/javascript"],
   "/": ["tests/fixtures/extension-ui.html", "text/html"],
   "/content.js": ["extension/src/content.js", "text/javascript"],
   "/content.css": ["extension/src/content.css", "text/css"],

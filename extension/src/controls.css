@@ -1,0 +1,61 @@
+@import "./palette.css";
+
+* { box-sizing: border-box; }
+html { color-scheme: light dark; }
+body {
+  margin: 0;
+  background: var(--horizon) top / 100% 680px no-repeat var(--sky);
+  min-height: 100vh;
+  color: var(--text);
+  font: 14px/1.55 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+main { width: min(880px, 100%); margin: auto; padding: clamp(18px, 5vw, 52px) 20px; }
+h1, h2, p { margin: 0; }
+h1 { color: white; font-size: clamp(24px, 4vw, 32px); letter-spacing: -.035em; }
+h2 { font-size: 18px; letter-spacing: -.02em; }
+header, .section-heading, .actions, .toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+section, form {
+  background: var(--glass);
+  padding: clamp(16px, 3vw, 28px);
+  margin-top: 20px;
+  border: 1px solid var(--rim);
+  border-radius: 26px;
+  box-shadow: var(--depth);
+}
+button, input, select, summary {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  border-radius: 12px;
+  padding: 8px 13px;
+  min-height: 39px;
+  max-width: 100%;
+  accent-color: var(--focus);
+}
+button, summary, select { cursor: pointer; }
+button, summary { font-weight: 600; transition: background-color 140ms ease, transform 100ms var(--ease); }
+button:hover, summary:hover { background: var(--tint); }
+button:active:enabled { transform: scale(.98); }
+button:disabled { opacity: .6; cursor: wait; }
+button { border-radius: 24px; }
+button.primary { background: var(--black); border-color: #ffffff33; color: white; }
+button.primary:hover { background: #1e2c46; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+a { color: var(--accent); }
+.hint, [role="status"], small { color: var(--sub); font-size: 13px; }
+.hint, [role="status"]:not(:empty) { margin-top: 12px; }
+input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  button, summary { transition: none; }
+  button:active:enabled { transform: none; }
+}
+#status:not(:empty) { padding: 10px 16px; border-radius: 16px; background: var(--paper); color: var(--text); }
+main > .hint { padding: 14px 18px; background: var(--glass); border-radius: 18px; }

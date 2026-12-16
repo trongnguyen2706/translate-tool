@@ -34,6 +34,7 @@
         "src/content.js"
       ],
       "css": [
+        "src/palette.css",
         "src/content.css"
       ],
       "run_at": "document_idle"

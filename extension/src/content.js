@@ -17,39 +17,95 @@
 
   const rootStyle = document.createElement("style");
   rootStyle.textContent = `
-    :host { all: initial; color-scheme: light; }
+    :host { color-scheme: light dark; }
     * { box-sizing: border-box; }
-    .pbx-action { position:absolute; pointer-events:auto; padding:7px 12px; border:1px solid #bfdbfe; border-radius:8px; background:#eff6ff; color:#1d4ed8; box-shadow:0 5px 18px #0f172a22; font:600 13px/1.2 system-ui,sans-serif; cursor:pointer; }
-    .pbx-card { position:absolute; z-index:1; isolation:isolate; display:flex; flex-direction:column; width:min(360px,calc(100vw - 24px)); max-height:min(520px,calc(100vh - 24px)); overflow:auto; overflow-anchor:none; scrollbar-gutter:stable; pointer-events:auto; border:1px solid #dbe3ef; border-radius:16px; background:#fff; color:#172554; text-shadow:none; box-shadow:0 18px 55px #0f172a40; font:14px/1.5 system-ui,sans-serif; }
-    .pbx-head,.pbx-content,.pbx-detail,.pbx-status,.pbx-foot { flex-shrink:0; }
-    .pbx-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:15px 16px 10px; border-bottom:1px solid #eef2f7; }
-    .pbx-term { margin:0; font-size:17px; font-weight:750; overflow-wrap:anywhere; }
-    .pbx-meta { margin-top:2px; color:#64748b; font-size:12px; }
-    .pbx-close { flex:none; width:30px; height:30px; border:0; border-radius:50%; background:#f1f5f9; color:#475569; font:20px/1 system-ui,sans-serif; cursor:pointer; }
-    .pbx-content { padding:13px 16px; }
-    .pbx-definition { margin:0; color:#0f172a; font-size:16px; font-weight:650; overflow-wrap:anywhere; }
-    .pbx-form { margin:0 0 9px; padding-left:9px; border-left:2px solid #2563eb; color:#475569; font-size:12px; }
+    .pbx-action { position:absolute; pointer-events:auto; padding:7px 12px; border:1px solid var(--edge); border-radius:8px; background:var(--tint); color:var(--accent); box-shadow:0 5px 18px #0f172a22; font:600 13px/1.2 system-ui,sans-serif; cursor:pointer; }
+    .pbx-card {
+      position:absolute; z-index:1; isolation:isolate; display:flex; flex-direction:column;
+      width:min(354px,calc(100vw - 24px)); max-height:min(520px,calc(100vh - 24px));
+      padding:42px 7px 7px; overflow:clip; overflow-wrap:anywhere; container-type:inline-size; pointer-events:auto;
+      border:1px solid #b9d6ffb8; border-radius:30px;
+      background:linear-gradient(155deg,#244887,#152e64 28%,#689bf1 62%,#cadeff) local #142c59;
+      color:var(--text); text-shadow:none; box-shadow:0 12px 32px #061b4940,inset 0 2px 4px #a9cdfb66;
+      font:14px/1.5 system-ui,sans-serif;
+      --inside:light-dark(#ecf1ff,#15243e);
+    }
+    .pbx-body {
+      position:relative; flex:1 1 auto; min-height:0; overflow:auto; overflow-anchor:none;
+      overscroll-behavior:contain; border-radius:23px 23px 0 0;
+      background:linear-gradient(light-dark(#d9e7ff,#213b64),var(--inside) 104px) var(--inside);
+      box-shadow:inset 0 1px 1px var(--rim);
+    }
+    .pbx-body,.pbx-choices,.pbx-status { scrollbar-width:auto; scrollbar-color:auto; }
+    :is(.pbx-body,.pbx-choices,.pbx-status)::-webkit-scrollbar { width:10px; }
+    :is(.pbx-body,.pbx-choices,.pbx-status)::-webkit-scrollbar-button { display:none; }
+    :is(.pbx-body,.pbx-choices,.pbx-status)::-webkit-scrollbar-track { background:transparent; margin-block:6px; }
+    .pbx-body::-webkit-scrollbar-track { margin-top:22px; }
+    :is(.pbx-body,.pbx-choices,.pbx-status)::-webkit-scrollbar-thumb {
+      border:3px solid transparent; border-radius:10px;
+      background:light-dark(#8299c3,#617ea9) padding-box;
+    }
+    :is(.pbx-body,.pbx-choices,.pbx-status)::-webkit-scrollbar-thumb:hover { background-color:var(--focus); }
+    .pbx-status,.pbx-foot { flex-shrink:0; background:var(--inside); }
+    .pbx-head {
+      padding:17px 20px 0; border-radius:24px 24px 0 0;
+    }
+    .pbx-term { margin:0; font-size:28px; line-height:1.2; letter-spacing:-.03em; font-weight:700; overflow-wrap:anywhere; }
+    .pbx-meta { margin-top:4px; color:var(--sub); font-size:15px; }
+    .pbx-pos { display:inline-block; margin-top:9px; padding:2px 11px; border-radius:20px; background:light-dark(#ccdeff,#294974); color:var(--accent); font-size:13px; font-weight:600; }
+    .pbx-close { position:absolute; top:5px; right:11px; width:32px; height:32px; border:0; border-radius:50%; background:transparent; color:white; font:22px/1 system-ui,sans-serif; cursor:pointer; }
+    .pbx-content { padding:10px 20px; }
+    .pbx-definition { margin:0; color:var(--text); font-size:18px; font-weight:600; overflow-wrap:anywhere; }
+    .pbx-card > :last-child { border-radius:0 0 23px 23px; }
+    .pbx-form { margin:0 0 9px; padding-left:9px; border-left:2px solid var(--focus); color:var(--sub); font-size:12px; }
     .pbx-example-label { display:block; margin-bottom:3px; font-weight:650; }
-    .pbx-example { margin:11px 0 0; padding:9px 10px; border-left:3px solid #93c5fd; background:#f8fafc; color:#475569; font-size:12px; }
-    .pbx-missing { margin:10px 0 0; color:#64748b; font-size:12px; }
-    .pbx-sense { width:100%; margin:0 0 10px; padding:7px 9px; border:1px solid #cbd5e1; border-radius:7px; background:white; color:#172554; font:13px system-ui,sans-serif; }
-    .pbx-choices { max-height:190px; overflow-y:auto; overflow-x:hidden; margin:0 0 12px; padding:3px; border:1px solid #dbe3ef; border-radius:8px; }
-    .pbx-choice { display:block; width:100%; margin:0; padding:9px; border:0; border-bottom:1px solid #eef2f7; background:#fff; color:#172554; text-align:left; white-space:normal; overflow-wrap:anywhere; font:13px/1.45 system-ui,sans-serif; cursor:pointer; }
-    .pbx-choice[aria-pressed=true] { background:#eff6ff; box-shadow:inset 3px 0 #2563eb; }
-    .pbx-choice:hover,.pbx-choice:focus-visible { background:#f1f5f9; }
-    .pbx-choice small { display:block; margin-bottom:3px; color:#64748b; font-size:11px; }
+    .pbx-example { margin:11px 0 0; padding-top:12px; border-top:1px solid #809ac652; color:var(--sub); font-size:14px; font-style:italic; }
+    .pbx-missing { margin:10px 0 0; color:var(--sub); font-size:12px; }
+    .pbx-sense { width:100%; margin:0 0 10px; padding:7px 9px; border:1px solid var(--edge); border-radius:7px; background:var(--paper); color:var(--text); font:13px system-ui,sans-serif; }
+    .pbx-choices { max-height:190px; overflow-y:auto; overflow-x:hidden; margin:0 0 12px; padding:3px; border:1px solid var(--edge); border-radius:8px; }
+    .pbx-choice { display:block; width:100%; margin:0; padding:9px; border:0; border-bottom:1px solid var(--edge); background:var(--paper); color:var(--text); text-align:left; white-space:normal; overflow-wrap:anywhere; font:13px/1.45 system-ui,sans-serif; cursor:pointer; }
+    .pbx-choice[aria-pressed=true] { background:var(--tint); box-shadow:inset 3px 0 var(--focus); }
+    .pbx-choice:hover,.pbx-choice:focus-visible { background:var(--tint); }
+    .pbx-choice small { display:block; margin-bottom:3px; color:var(--sub); font-size:12px; }
     .pbx-choice-text { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-    .pbx-source { margin:0 0 5px; color:#64748b; font-size:11px; }
-    .pbx-detail { border-top:1px solid #eef2f7; padding:12px 16px; }
-    .pbx-detail h3 { margin:12px 0 4px; color:#2563eb; font-size:11px; letter-spacing:.07em; text-transform:uppercase; }
+    .pbx-source { margin:0 0 5px; color:var(--sub); font-size:12px; }
+    .pbx-detail { border-top:1px solid var(--edge); padding:12px 20px; }
+    /* Count the scrollbar as part of the right inset, including on overlay-scrollbar systems. */
+    .pbx-head,.pbx-content,.pbx-detail { padding-right:calc(20px + 100% - 100cqw); }
+    .pbx-detail h3 { margin:12px 0 4px; color:var(--focus); font-size:12px; letter-spacing:.07em; text-transform:uppercase; }
     .pbx-detail p,.pbx-detail ul { margin:4px 0; }
     .pbx-detail ul { padding-left:19px; }
-    .pbx-foot { position:sticky; bottom:0; display:flex; gap:8px; justify-content:flex-end; margin-top:auto; padding:10px 14px; border-top:1px solid #eef2f7; background:#fff; }
-    .pbx-btn { min-height:36px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#1e3a8a; font:650 13px system-ui,sans-serif; cursor:pointer; }
-    .pbx-primary { border-color:#2563eb; background:#2563eb; color:#fff; }
+    .pbx-foot { display:flex; gap:10px; padding:12px 20px 18px; }
+    .pbx-btn { width:100%; min-height:42px; padding:8px 12px; border:1px solid var(--rim); border-radius:24px; background:light-dark(#dce6fc,#26416a); color:var(--text); font:600 14px/1.3 system-ui,sans-serif; cursor:pointer; }
+    .pbx-foot button { flex:1 1 0; min-width:0; }
+    .pbx-content > .pbx-btn:not(:first-child) { margin-top:10px; }
+    .pbx-card[data-expanded=true] .pbx-foot { box-shadow:inset 0 1px var(--edge); }
+    .pbx-primary { border-color:#ffffff30; background:var(--black); color:white; }
+    .pbx-primary::before {
+      content:""; display:inline-block; width:13px; height:16px; margin-right:7px; vertical-align:-3px;
+      background:currentColor; clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%,0 0,12% 10%,12% 83%,50% 64%,88% 83%,88% 10%,12% 10%);
+    }
+    .pbx-speak { display:inline-grid; place-items:center; padding:3px; margin-right:6px; vertical-align:middle; border:0; border-radius:50%; color:inherit; background:transparent; cursor:pointer; }
+    .pbx-speak:hover { background:var(--tint); }
+    .pbx-direction { position:absolute; top:12px; left:22px; font:500 12px/18px system-ui,sans-serif; color:#edf5ff; }
     .pbx-btn:disabled { opacity:.55; cursor:wait; }
-    .pbx-status { min-height:34px; padding:0 16px 7px; color:#475569; font-size:12px; }
-    .pbx-status[data-kind=error] { color:#b91c1c; }
+    .pbx-status { max-height:18vh; overflow:auto; padding:8px 20px 0; color:var(--sub); font-size:12px; }
+    .pbx-status[data-kind=error] { color:light-dark(#a32331,#ffaeb8); }
+    .pbx-card[data-translated] .pbx-term { font-size:14px; font-weight:450; color:var(--sub); }
+    .pbx-definition { white-space:pre-wrap; line-height:1.6; }
+    .pbx-source { color:var(--accent); font-weight:600; }
+    .pbx-btn:hover:enabled { background:var(--tint); }
+    .pbx-close:hover { background:#ffffff24; }
+    .pbx-primary:hover:enabled { background:#1d2c45; }
+    .pbx-extra .pbx-btn { margin-top:8px; }
+    .pbx-status:empty { padding:0; }
+    .pbx-card :focus-visible,.pbx-action:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+    @media (prefers-reduced-motion:no-preference) {
+      button { transition:background-color 140ms, transform 100ms var(--ease); }
+      button:active:enabled { transform:scale(.98); }
+      .pbx-primary[data-saved] { animation:saved 180ms var(--ease); }
+      @keyframes saved { from { transform:scale(.96); opacity:.75; } }
+    }
     @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
   `;
   shadow.append(rootStyle);
@@ -199,7 +255,8 @@
       }
     }
     const text = safeText(selection?.toString()).trim();
-    if (!text || text.length > 120 || isEditable(selection.anchorNode)) {
+    const maxLength = state.config.mode === "en-en" ? 120 : 500;
+    if (!text || text.length > maxLength || isEditable(selection.anchorNode)) {
       shadow.querySelector(".pbx-action")?.remove();
       state.selectionDirty = false;
       return;
@@ -260,7 +317,14 @@
   document.addEventListener("pointermove", onLookupPointerMove, true);
 
   if (isYouTube) {
-    const observer = new MutationObserver(activateCaptions);
+    let captionFrame = 0;
+    const observer = new MutationObserver(() => {
+      if (captionFrame || state.config.youtubeEnabled === false) return;
+      captionFrame = requestAnimationFrame(() => {
+        captionFrame = 0;
+        activateCaptions();
+      });
+    });
     observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     activateCaptions();
     document.addEventListener("yt-navigate-start", () => {
@@ -372,7 +436,7 @@
     if (fresh) createPopup();
     renderLoading(term);
     place(rect, state.popup);
-    if (fresh && !matchMedia("(prefers-reduced-motion: reduce)").matches) state.popup.animate([{ opacity: 0.85 }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
+    if (fresh && !matchMedia("(prefers-reduced-motion: reduce)").matches) state.popup.animate([{ opacity: 0.8 }, { opacity: 1 }], { duration: 150, easing: "ease-out" });
     let response;
     try {
       response = await send("lookup", { term, mode });
@@ -387,7 +451,7 @@
     const lookup = response.data;
     const statusTerm = mode === "vi-en" && lookup.result?.senses?.[0]?.sourceTerm ? lookup.result.senses[0].sourceTerm : term;
     renderResult(lookup, { state: "unknown", items: [] });
-    void readSavedStatus(state.activeWord, statusTerm, mode);
+    if (term.length <= 120 && statusTerm.length <= 120 && !lookup.translationError) void readSavedStatus(state.activeWord, statusTerm, mode);
   }
 
   function createPopup() {
@@ -405,12 +469,18 @@
     document.addEventListener("pointerdown", onOutside, true);
   }
 
-  function renderLoading(term) {
-    state.popup.scrollTop = 0;
-    state.popup.innerHTML = `<div class="pbx-head"><div><h2 class="pbx-term"></h2><div class="pbx-meta"></div></div><button class="pbx-close" aria-label="Close">×</button></div><div class="pbx-content"><p>Looking up the local dictionary…</p></div><div class="pbx-status" role="status"></div><div class="pbx-foot"><button class="pbx-btn" disabled>Expand</button><button class="pbx-btn pbx-primary" disabled>Save</button></div>`;
+  function resetPopup(term, mode) {
+    state.popup.innerHTML = '<div class="pbx-direction"></div><button class="pbx-close" aria-label="Close">×</button><div class="pbx-body"><div class="pbx-head"><h2 class="pbx-term"></h2></div></div>';
     state.popup.querySelector(".pbx-term").textContent = term;
-    state.popup.querySelector(".pbx-meta").textContent = modeLabel(state.activeWord.mode);
+    state.popup.querySelector(".pbx-direction").textContent = modeLabel(mode);
     state.popup.querySelector(".pbx-close").addEventListener("click", closePopup);
+    return state.popup.querySelector(".pbx-body");
+  }
+
+  function renderLoading(term) {
+    const body = resetPopup(term, state.activeWord.mode);
+    body.insertAdjacentHTML("beforeend", '<div class="pbx-content"><p role="status">Looking up…</p></div>');
+    state.popup.insertAdjacentHTML("beforeend", '<div class="pbx-foot"><button class="pbx-btn" disabled>Details</button><button class="pbx-btn pbx-primary" disabled>Save</button></div>');
   }
 
   async function readSavedStatus(active, term, mode) {
@@ -451,7 +521,7 @@
     status.dataset.kind = active.enrichmentError ? "error" : "";
     const save = state.popup.querySelector(".pbx-primary");
     const label = active.savedLocally ? "Saved" : savedItem ? savedItem.has_flashcard === false ? "Add flashcard" : "Add context" : "Save";
-    if (save.textContent !== label) save.textContent = label;
+    if (save && save.textContent !== label) save.textContent = label;
   }
 
   function renderResult(lookup, saved) {
@@ -464,21 +534,52 @@
     const result = lookup.result;
     const senses = result?.senses ?? [];
     const sense = active?.selectedSense ?? senses[0] ?? null;
-    const scrollTop = state.popup.scrollTop;
-    const head = `<div class="pbx-head"><div><h2 class="pbx-term"></h2><div class="pbx-meta">${modeLabel(mode)}${sense?.ipa ? ` · ${escapeHtml(sense.ipa)}` : ""}</div></div><button class="pbx-close" aria-label="Close">×</button></div>`;
-    state.popup.innerHTML = head;
-    state.popup.querySelector(".pbx-term").textContent = mode === "vi-en" && sense?.sourceTerm ? `${active.term} → ${sense.sourceTerm}` : active.term;
-    state.popup.querySelector(".pbx-close").addEventListener("click", closePopup);
-
+    const translator = lookup.source === "google-translate" ? "Google Translate" : lookup.source === "ai-translation" ? "AI translation" : "";
+    state.popup.toggleAttribute("data-translated", Boolean(translator));
+    const tooLongToSave = active.term.length > 120 || (sense?.sourceTerm?.length ?? 0) > 120 || (sense?.definitions?.[0]?.length ?? 0) > 500;
+    const scrollTop = state.popup.querySelector(".pbx-body")?.scrollTop ?? 0;
+    const term = !translator && mode === "vi-en" && sense?.sourceTerm ? `${active.term} → ${sense.sourceTerm}` : active.term;
+    const body = resetPopup(term, mode);
+    const head = state.popup.querySelector(".pbx-head");
+    if (sense?.ipa) {
+      const ipa = document.createElement("div");
+      ipa.className = "pbx-meta";
+      ipa.textContent = sense.ipa;
+      head.append(ipa);
+    }
+    if (sense?.partOfSpeech) {
+      const part = document.createElement("span");
+      part.className = "pbx-pos";
+      part.textContent = sense.partOfSpeech;
+      head.append(part);
+    }
     const content = document.createElement("div");
     content.className = "pbx-content";
-    if (!senses.length) {
+    const extra = document.createElement("div");
+    extra.className = "pbx-extra";
+    if (lookup.translationError) {
+      const error = document.createElement("p");
+      error.setAttribute("role", "alert");
+      error.textContent = lookup.translationError;
+      content.append(error, makeButton("Retry translation", "pbx-btn", () => {
+        void openPopup(active.queryTerm, active.rect, active.capture, active.anchor);
+      }));
+    } else if (translator) {
+      const source = document.createElement("p");
+      source.className = "pbx-source";
+      source.textContent = translator;
+      const translation = document.createElement("p");
+      translation.className = "pbx-definition";
+      translation.lang = mode === "en-vi" ? "vi" : "en";
+      translation.textContent = sense.definitions[0];
+      content.append(source, translation);
+    } else if (!senses.length) {
       const missing = document.createElement("p");
       missing.className = "pbx-missing";
       missing.textContent = lookup.missingPack ? "No dictionary installed for this mode." : "This word is not in the dictionary yet.";
       content.append(missing);
       if (lookup.missingPack) {
-        const settings = makeButton("Install dictionary", "pbx-btn", () => { void send("open-settings").catch((error) => showError(error.message)); });
+        const settings = makeButton("Install dictionary", "pbx-btn", () => { void send("open-manager").catch((error) => showError(error.message)); });
         content.append(settings);
       }
       const ai = makeButton("Fill with AI", "pbx-btn", () => requestEnrichment(active, mode, sense));
@@ -529,32 +630,69 @@
       content.append(definition);
       if (sense?.examples?.[0]) { const example = document.createElement("p"); example.className = "pbx-example";
         if (sense.examplesFromBase) { const label = document.createElement("span"); label.className = "pbx-example-label"; label.textContent = `Example with ${sense.baseForm}`; example.append(label); }
-        example.append(document.createTextNode(sense.examples[0])); content.append(example); }
+        if (window.speechSynthesis) {
+          const listen = makeButton("", "pbx-speak", () => {
+            const speech = new SpeechSynthesisUtterance(sense.examples[0]);
+            speech.lang = "en-US";
+            speech.onerror = () => { if (active === state.activeWord) showError("Audio unavailable."); };
+            window.speechSynthesis.speak(speech);
+          });
+          listen.setAttribute("aria-label", "Listen to example");
+          listen.innerHTML = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4L5 9H2v6h3l6 5zM15 8q4 4 0 8M18 5q7 7 0 14"/></svg>';
+          example.append(listen);
+        }
+        example.append(document.createTextNode(sense.examples[0]));
+        content.append(example);
+      }
       const missing = getMissing(sense);
       if (mode === "vi-en" && !sense?.sourceTerm) missing.push("English headword for flashcards (click Fill with AI)");
-      if (missing.length) { const note = document.createElement("p"); note.className = "pbx-missing"; note.textContent = `Missing: ${missing.join(", ")}.`; content.append(note); }
-      content.append(makeButton(active.enriching ? "AI is working…" : "Fill with AI", "pbx-btn", () => requestEnrichment(active, mode, sense), Boolean(active.enriching)));
+      if (missing.length) { const note = document.createElement("p"); note.className = "pbx-missing"; note.textContent = `Missing: ${missing.join(", ")}.`; extra.append(note); }
+      extra.append(makeButton(active.enriching ? "AI is working…" : "Fill with AI", "pbx-btn", () => requestEnrichment(active, mode, sense), Boolean(active.enriching)));
+    }
+    if (tooLongToSave && !lookup.translationError) {
+      const note = document.createElement("p");
+      note.className = "pbx-missing";
+      note.textContent = "Select a shorter phrase to save it to your library.";
+      content.append(note);
     }
     const existingBox = document.createElement("div"); existingBox.className = "pbx-existing"; content.append(existingBox);
-    state.popup.append(content);
+    body.append(content);
 
     const details = document.createElement("div"); details.className = "pbx-detail"; details.hidden = !active.expanded;
-    if (sense) renderDetails(details, sense);
-    state.popup.append(details);
+    if (extra.childElementCount) details.append(extra);
+    if (sense && active.expanded) renderDetails(details, sense);
+    body.append(details);
     const status = document.createElement("div"); status.className = "pbx-status"; status.setAttribute("role", "status");
     state.popup.append(status);
 
     const footer = document.createElement("div"); footer.className = "pbx-foot";
-    footer.append(makeButton(active.expanded ? "Collapse" : "Expand", "pbx-btn", () => {
-      active.expanded = !active.expanded;
-      renderResult(lookup, active.saved ?? saved);
-    }));
-    footer.append(makeButton("Save", "pbx-btn pbx-primary", () => saveWord(active, mode, sense, status, footer), Boolean(active.enriching)));
-    state.popup.append(footer);
+    if (!lookup.translationError) {
+      if (translator) footer.append(makeButton("Copy", "pbx-btn", async () => {
+        try {
+          await navigator.clipboard.writeText(sense.definitions[0]);
+          status.textContent = "Translation copied.";
+        } catch {
+          status.textContent = "Select the translation and press Ctrl+C to copy.";
+        }
+      }));
+      if (!translator) footer.append(makeButton(active.expanded ? "Collapse" : "Details", "pbx-btn", () => {
+        active.expanded = !active.expanded;
+        renderResult(lookup, active.saved ?? saved);
+        const panel = state.popup.querySelector(".pbx-body");
+        const tools = panel.querySelector(".pbx-extra");
+        if (!active.expanded) panel.scrollTop = 0;
+        else if (tools && tools.offsetTop + tools.offsetHeight > panel.scrollTop + panel.clientHeight) {
+          panel.scrollTop = panel.querySelector(".pbx-detail").offsetTop;
+        }
+        state.popup.querySelector(".pbx-foot button")?.focus({ preventScroll: true });
+      }));
+      if (!tooLongToSave) footer.append(makeButton("Save", "pbx-btn pbx-primary", () => saveWord(active, mode, sense, status, footer), Boolean(active.enriching)));
+      if (footer.childElementCount) state.popup.append(footer);
+    }
     state.popup.dataset.expanded = active.expanded ? "true" : "false";
     updateSavedState(lookup, saved);
     place(active.rect, state.popup);
-    state.popup.scrollTop = scrollTop;
+    body.scrollTop = scrollTop;
   }
 
   function getMissing(sense) {
@@ -669,6 +807,7 @@
       active.savedLocally = true;
       status.textContent = "Saved locally · waiting to sync";
       saveButton.textContent = "Saved";
+      saveButton.dataset.saved = "true";
     } catch (error) {
       status.textContent = error instanceof Error ? error.message : "Could not save this word. Please try again.";
       status.dataset.kind = "error";
@@ -726,10 +865,15 @@
     if (event.composedPath().includes(host) || (isYouTube && captionWordAt(event))) return;
     closePopup();
   }
-  function escapeHtml(value) { return safeText(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char]); }
+
+  function setAppearance(value) {
+    const scheme = ["light", "dark"].includes(value) ? value : "light dark";
+    host.style.setProperty("color-scheme", scheme, "important");
+  }
 
   void send("get-config").then((response) => {
     state.config = response.data ?? {};
+    setAppearance(state.config.appearance);
     if (state.config.youtubeEnabled === false) restoreCaptions();
     const appOrigin = state.config.appOrigin ?? "http://localhost:3000";
     if (appOrigin && new URL(appOrigin).origin === location.origin) {
@@ -755,6 +899,7 @@
   }).catch(() => {});
 
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.appearance) setAppearance(changes.appearance.newValue);
     if (area === "local" && changes.youtubeEnabled) {
       state.config.youtubeEnabled = changes.youtubeEnabled.newValue !== false;
       if (!state.config.youtubeEnabled) { closePopup(); restoreCaptions(); }

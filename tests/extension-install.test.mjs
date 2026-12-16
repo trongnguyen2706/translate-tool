@@ -162,3 +162,50 @@ test("concurrent token refresh is shared and a late refresh cannot sign a logged
   assert.equal((await second).data.state, "needs_auth");
   assert.equal(local.account, undefined);
 });
+
+test("phrase lookup uses the dictionary, then Google, and uses AI only if Google fails", async (t) => {
+  const repo = repository("phrases-v1", [[row("once in a while", "thỉnh thoảng")]]);
+  const requests = [];
+  let googleResponse = () => Response.json([[['Con tàu sẵn sàng. '], ['Khởi hành thôi.']]]);
+  t.mock.method(globalThis, "fetch", async (input, options) => {
+    const url = new URL(input);
+    if (url.hostname === "dictionary.test") {
+      return url.pathname === "/manifest.json" ? Response.json({ schemaVersion: 1, packages: [repo.pack] }) : new Response(repo.files.get(url.pathname));
+    }
+    requests.push(url.pathname);
+    if (url.hostname === "translate.googleapis.com") {
+      assert.equal(options.credentials, "omit");
+      return googleResponse(url);
+    }
+    assert.equal(url.pathname, "/api/extension/translate");
+    assert.equal(options.headers.Authorization, "Bearer test-token");
+    const { text, direction } = JSON.parse(options.body);
+    assert.ok(text.length > 120);
+    assert.equal(direction, "vi-en");
+    return Response.json({ translation: "The ship is ready to leave." });
+  });
+
+  assert.equal((await send("install-dictionary", { manifestUrl: "https://dictionary.test/manifest.json", mode: "en-vi" })).ok, true);
+  assert.equal((await send("lookup", { term: "Once in a while", mode: "en-vi" })).data.source, "dictionary");
+  assert.equal((await send("lookup", { term: "ship", mode: "en-vi" })).data.result, null);
+  assert.equal((await send("lookup", { term: "The ship is ready.", mode: "en-en" })).data.result, null);
+  assert.equal((await send("lookup-dictionary", { term: "The ship is ready.", mode: "en-vi" })).data.result, null);
+  assert.deepEqual(requests, []);
+
+  const google = await send("lookup", { term: "The ship is ready. Let's go.", mode: "en-vi" });
+  assert.equal(google.data.source, "google-translate");
+  assert.deepEqual(google.data.result.senses[0].definitions, ["Con tàu sẵn sàng. Khởi hành thôi."]);
+  assert.deepEqual(requests, ["/translate_a/single"]);
+
+  googleResponse = (url) => {
+    assert.equal(url.searchParams.get("sl"), "vi");
+    assert.equal(url.searchParams.get("tl"), "en");
+    return Response.json([[['   ']]]);
+  };
+  local.account = { userId: "translation-user", accessToken: "test-token", expiresAt: Date.now() + 3600000, appOrigin: "http://localhost:3000" };
+  t.after(() => { delete local.account; });
+  const ai = await send("lookup", { term: "Con tàu đã sẵn sàng khởi hành. ".repeat(5).trim(), mode: "vi-en" });
+  assert.equal(ai.data.source, "ai-translation");
+  assert.equal(ai.data.result.senses[0].sourceTerm, "The ship is ready to leave.");
+  assert.deepEqual(requests, ["/translate_a/single", "/translate_a/single", "/api/extension/translate"]);
+});

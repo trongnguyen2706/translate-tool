@@ -2,6 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <title>Phrasebook extension interaction regression fixture</title>
+<link rel="stylesheet" href="/palette.css">
 <link rel="stylesheet" href="/content.css">
 <style>
   body { margin:24px; background:#f1f5f9; color:#172554; font:16px/1.6 system-ui; }
@@ -14,6 +15,7 @@
   .ytp-caption-segment { background:#000c; color:white; font-size:28px; }
   .ytp-chrome-bottom { position:absolute; bottom:0; width:100%; height:100px; z-index:59; }
   .fixture-toolbar { position:absolute; top:10px; left:10px; z-index:2300; color:white; }
+  #movie_player:fullscreen #page-copy { position:absolute; top:100px; left:24px; color:white; user-select:text; }
   #page-copy { position:relative; z-index:100; font-size:26px; }
   #results { white-space:pre-wrap; }
 </style>
@@ -117,6 +119,11 @@
     }
   };
   document.addEventListener('fullscreenchange', () => {
+    // Native selection is restricted to the active fullscreen subtree.
+    const title = document.querySelector('#page-copy');
+    const player = document.querySelector('#movie_player');
+    if (document.fullscreenElement === player) player.append(title);
+    else player.after(title);
     document.querySelector('#screen-state').textContent = document.fullscreenElement ? 'Fullscreen' : 'Normal view';
     document.querySelector('#fullscreen').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen';
   });
@@ -137,15 +144,15 @@
       fire(document.querySelector('.ytp-chrome-bottom'), 'pointermove', point); await tick();
       check(w.classList.contains('pbx-hover'), 'Coordinate hover highlights the exact caption word');
       await Promise.all(w.getAnimations().map(animation => animation.finished));
-      check(getComputedStyle(w).backgroundColor === 'rgba(56, 189, 248, 0.14)', 'Hover uses a translucent blue background');
-      check(getComputedStyle(w).color === 'rgb(125, 211, 252)' && getComputedStyle(w).fontSize === originalStyle.fontSize, 'Hover changes text to cyan without changing font size');
+      check(getComputedStyle(w).backgroundColor === 'rgba(140, 191, 242, 0.14)', 'Hover uses a translucent blue background');
+      check(getComputedStyle(w).color === 'rgb(213, 234, 255)' && getComputedStyle(w).fontSize === originalStyle.fontSize, 'Hover changes text to pastel blue without changing font size');
       check(w.getBoundingClientRect().width === originalStyle.width && w.getBoundingClientRect().height === originalStyle.height, 'Hover does not shift caption layout');
       check(getComputedStyle(w).boxShadow === 'none', 'Color feedback replaces the underline');
       playback.paused = false;
       fire(w, 'click', point); await tick();
       check(playback.paused && shadow.querySelector('.pbx-definition'), 'Single click pauses video and shows basic definition');
       const card = shadow.querySelector('.pbx-card'); const box = card.getBoundingClientRect();
-      check(getComputedStyle(card).backgroundColor === 'rgb(255, 255, 255)', 'Popup has an opaque white background');
+      check(getComputedStyle(card).backgroundColor === 'rgb(20, 44, 89)', 'Popup has an opaque navy backing');
       check(document.elementFromPoint(box.left+box.width/2, box.top+box.height/2) === host, 'Popup paints above page text and controls');
       const before = lookupCount();
       // A popup control at caption coordinates must not click the word behind it.
@@ -234,7 +241,7 @@
       chooseSense(1);
       fire(stableCard, 'pointerleave'); await new Promise(resolve => setTimeout(resolve, 350));
       check(shadow.querySelector('.pbx-card') === stableCard, 'Changing meanings does not make the popup disappear');
-      const expand = [...shadow.querySelectorAll('button')].find(button => button.textContent === 'Expand'); expand.click();
+      const expand = [...shadow.querySelectorAll('button')].find(button => button.textContent === 'Details'); expand.click();
       fire(document.body, 'pointermove', { clientX:innerWidth-2, clientY:2 }); await new Promise(resolve => setTimeout(resolve, 350));
       check(shadow.querySelector('.pbx-card')?.dataset.expanded === 'true', 'Expanded details stay open after moving away');
       [...shadow.querySelectorAll('button')].find(button => button.textContent === 'Collapse').click();
@@ -291,8 +298,15 @@
       check(shadow.querySelector('[data-sense-index="1"]').textContent.includes('To forgive someone.'), 'Meaning choices contain actual definitions instead of grammar references');
       chooseSense(1); await tick();
       check(shadow.querySelector('.pbx-definition').textContent === 'To forgive someone.' && shadow.querySelector('.pbx-form').textContent.includes('he/she/it'), 'Changing part of speech updates both meaning and grammar note');
-      [...shadow.querySelectorAll('button')].find(button=>button.textContent==='Expand').click();
+      [...shadow.querySelectorAll('button')].find(button=>button.textContent==='Details').click();
       check(shadow.querySelector('.pbx-detail').textContent.includes('Base word') && shadow.querySelector('.pbx-detail').textContent.includes('excuse'), 'Expanded details include the base word');
+      const panel = shadow.querySelector('.pbx-body');
+      const footer = shadow.querySelector('.pbx-foot');
+      const actions = [...shadow.querySelectorAll('.pbx-extra button,.pbx-foot button')];
+      check(actions.length===3 && actions.every(button=>button.offsetHeight===actions[0].offsetHeight && getComputedStyle(button).font===getComputedStyle(actions[0]).font), 'AI, Collapse and Save share button height and type');
+      const footerTop = footer.getBoundingClientRect().top;
+      panel.scrollTop = panel.scrollHeight;
+      check(panel.getBoundingClientRect().bottom<=footerTop+1 && footer.getBoundingClientRect().top===footerTop && shadow.querySelector('.pbx-card').scrollTop===0, 'Scrolling details keeps the reading area above the fixed actions');
       shadow.querySelector('.pbx-primary').click(); await tick();
       const formCapture = calls.filter(call=>call.type==='save-capture').at(-1).capture;
       check(formCapture.term === 'excuses' && formCapture.selectedSense.baseForm === 'excuse' && formCapture.selectedSense.definitions[0] === 'To forgive someone.', 'Saving retains the clicked word, selected base sense and relationship');
@@ -336,7 +350,8 @@
         const definition = shadow.querySelector('.pbx-definition');
         const choice = shadow.querySelector('[data-sense-index="0"]');
         choice?.focus({preventScroll:true});
-        card.scrollTop = 12; const scrollTop = card.scrollTop;
+        const panel = card.querySelector('.pbx-body');
+        panel.scrollTop = 12; const scrollTop = panel.scrollTop;
         await wait(380); await tick(); sampling = false;
         const driftX = Math.max(...frames.map(r=>r.x))-Math.min(...frames.map(r=>r.x));
         const driftY = Math.max(...frames.map(r=>r.y))-Math.min(...frames.map(r=>r.y));
@@ -344,7 +359,7 @@
           inViewport:frames.every(r=>r.x>=0 && r.y>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1),
           definitionPreserved:definition===shadow.querySelector('.pbx-definition'),
           choicePreserved:choice===shadow.querySelector('[data-sense-index="0"]'),
-          focusPreserved:shadow.activeElement===choice,scrollPreserved:card.scrollTop===scrollTop});
+          focusPreserved:shadow.activeElement===choice,scrollPreserved:panel.scrollTop===scrollTop});
       }
       const pass = rows.every(r=>r.driftX<1 && r.driftY<1 && r.inViewport && r.definitionPreserved && r.choicePreserved && r.focusPreserved && r.scrollPreserved);
       output.textContent = JSON.stringify({pass,rows},null,2);

@@ -16,3 +16,17 @@ export async function requestJson(url, options = {}, timeoutMs = 45_000) {
     throw error;
   }
 }
+
+export async function googleTranslate(text, direction) {
+  const [source, target] = direction.split("-");
+  const url = new URL("https://translate.googleapis.com/translate_a/single");
+  url.search = new URLSearchParams({ client: "gtx", sl: source, tl: target, dt: "t", q: text });
+  const data = await requestJson(url, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer" }, 4_000);
+  const segments = data?.[0];
+  if (!Array.isArray(segments) || segments.some((segment) => !Array.isArray(segment) || typeof segment[0] !== "string")) {
+    throw new Error("Google Translate returned an invalid result");
+  }
+  const translation = segments.map(([translated]) => translated).join("").trim();
+  if (!translation) throw new Error("Google Translate returned an empty result");
+  return translation;
+}

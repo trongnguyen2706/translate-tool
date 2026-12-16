@@ -34,7 +34,7 @@ export function SettingsView({ email }: { email: string }) {
   }
 
   return <main className="settings-page"><div className="page-container narrow">
-    <div className="page-heading"><div><span className="eyebrow">{t("Cá nhân hóa", "Preferences")}</span><h1>{t("Cài đặt", "Settings")}</h1><p>{t("Điều chỉnh cách dịch và lưu từ của bạn.", "Choose how Phrasebook looks and works for you.")}</p></div></div>
+    <div className="page-heading"><div><h1>{t("Cài đặt", "Settings")}</h1><p>{t("Điều chỉnh cách dịch và lưu từ của bạn.", "Choose how Phrasebook looks and works for you.")}</p></div></div>
     {(message || error) && <div className={`notice ${error ? "error" : "success"}`}>{error ? language === "en" ? "Could not load or save settings. Please try again." : error : message}<button onClick={() => { setMessage(""); setError(""); }} aria-label={t("Đóng thông báo", "Dismiss message")}><X size={15} /></button></div>}
     <section className="settings-card"><div className="setting-header"><h2>{t("Giao diện", "Appearance")}</h2><p>{t("Lựa chọn này được lưu trên trình duyệt của bạn.", "These choices are saved in this browser.")}</p></div>
       <div className="settings-preference-grid"><label className="setting-control">{t("Chế độ hiển thị", "Theme")}<select value={theme} onChange={(event) => setTheme(event.target.value as AppTheme)}><option value="light">{t("Sáng", "Light")}</option><option value="dark">{t("Tối", "Dark")}</option></select></label>

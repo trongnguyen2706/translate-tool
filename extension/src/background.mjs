@@ -1,6 +1,6 @@
 import { lookupFromIndex, normalizeLookupTerm, normalizeMode, resolveWordForms, describeWordForm, rankDictionarySenses } from "./dictionary-core.mjs";
 import { getActivePackage, getPackage, getEntry, listQueue, listPackages, openDatabase, putQueueItem, transaction, readRecord, rememberSense, removeDictionary } from "./storage.mjs";
-import { requestJson } from "./network.mjs";
+import { googleTranslate, requestJson } from "./network.mjs";
 
 const APP_ORIGIN_DEFAULT = "http://localhost:3000";
 const MODES = { "en-en": "phrasebook-en-en", "en-vi": "phrasebook-en-vi", "vi-en": "phrasebook-vi-en" };
@@ -26,13 +26,13 @@ async function handleMessage(message, sender) {
   if (["management-status", "retry-capture", "discard-capture", "remove-dictionary", "capture-candidates", "ai-history", "reset-ai-request"].includes(message.type)
     && !sender.url?.startsWith(chrome.runtime.getURL(""))) throw new Error("Open the extension manager to use this action");
   switch (message.type) {
-    case "lookup": return lookup(message.term, message.mode);
+    case "lookup": return lookupSelection(message);
     case "lookup-dictionary": return lookup(message.term, message.mode, false);
     case "save-capture": return saveCapture(message.capture, sender);
     case "read-status": return readStatus(message.mode, message.term);
     case "enrich": return enrich(message);
     case "get-config": {
-      const config = await chrome.storage.local.get(["mode", "appOrigin", "manifestUrl", "account", "youtubeEnabled"]);
+      const config = await chrome.storage.local.get(["mode", "appOrigin", "manifestUrl", "account", "youtubeEnabled", "appearance"]);
       return { ...config, account: config.account ? { userId: config.account.userId, email: config.account.email } : null };
     }
     case "management-status": {
@@ -103,6 +103,39 @@ async function handleMessage(message, sender) {
     case "sync-queue": return syncQueue();
     default: throw new Error("Unknown extension message");
   }
+}
+
+async function lookupSelection({ term, mode: requestedMode }) {
+  const local = await lookup(term, requestedMode);
+  const { mode } = local;
+  const text = typeof term === "string" ? term.trim() : "";
+  if (local.result?.senses?.length || mode === "en-en" || text.length > 500 || text.split(/\s+/).length < 3) return local;
+
+  let source = "google-translate";
+  let translation;
+  try {
+    translation = await googleTranslate(text, mode);
+  } catch {
+    source = "ai-translation";
+    try {
+      const account = await getAuthorizedAccount();
+      if (!account?.accessToken) throw new Error("Google Translate was unavailable. Sign in to try AI translation.");
+      const origin = validateAppOrigin(account.appOrigin ?? APP_ORIGIN_DEFAULT);
+      const result = await requestJson(`${origin}/api/extension/translate`, {
+        method: "POST", headers: { Authorization: `Bearer ${account.accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ text, direction: mode })
+      });
+      translation = typeof result?.translation === "string" ? result.translation.trim() : "";
+      if (!translation) throw new Error("AI returned an empty translation. Try again.");
+    } catch (error) {
+      return { ...local, translationError: error instanceof Error ? error.message : "Translation failed. Try again." };
+    }
+  }
+
+  const sense = { definitions: [translation], glossLanguage: mode === "en-vi" ? "vi" : "en" };
+  if (mode === "vi-en") sense.sourceTerm = translation;
+  if (source === "ai-translation") sense.aiFields = ["definitions"];
+  return { mode, source, result: { term: text, senses: [sense] } };
 }
 
 async function lookup(term, requestedMode, includePersonal = true) {
