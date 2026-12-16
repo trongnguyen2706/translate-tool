@@ -495,7 +495,7 @@ export function LibraryView() {
     <div className="page-heading"><div><h1>{t("Kho từ của bạn", "Your vocabulary")}</h1><p>{t(`${items.length} từ và cụm từ đã lưu`, `${items.length} saved words and phrases`)}</p></div><button className="primary-button" disabled={actionsBusy} onClick={() => startEdit()}><Plus size={18} /> {t("Thêm từ", "Add word")}</button></div>
 
     <div className="library-toolbar">
-      <label className="search-box"><Search size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Tìm từ, nghĩa hoặc collocation", "Search words, meanings or collocations")} aria-label={t("Tìm trong kho từ", "Search vocabulary")} /></label>
+      <label className="search-box"><Search size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Tìm trong kho từ", "Search vocabulary")} title={t("Tìm từ, nghĩa hoặc collocation", "Search words, meanings or collocations")} aria-label={t("Tìm trong kho từ", "Search vocabulary")} /></label>
       <button className="subtle-button" aria-expanded={tools === "filters"} onClick={() => setTools(tools === "filters" ? null : "filters")}>
         {t("Bộ lọc", "Filters")} {[period, levelFilter, ieltsFilter, topicFilter, tagFilter, missingFilter].filter(value => value !== "all").length || ""}
       </button>

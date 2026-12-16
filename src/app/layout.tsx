@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { PreferencesProvider } from "@/components/preferences-provider";
-import "@fontsource-variable/inter/index.css";
+import "../../extension/src/fonts.css";
 import "../../extension/src/palette.css";
+import "../../extension/src/scrollbars.css";
 import "./globals.css";
 import "./midnight.css";
+import "../../extension/src/pickers.css";
 import "./motion.css";
 
 export const metadata: Metadata = {

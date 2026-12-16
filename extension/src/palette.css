@@ -1,7 +1,17 @@
 html[data-phrasebook], #phrasebook-extension-root {
+  --ui-font: "Be Vietnam Pro", system-ui, sans-serif;
+  --pad-compact: 6px 12px;
+  --pad-button: 9px 16px;
+  --pad-primary: 10px 20px;
+  --pad-icon: 8px;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 44px;
+  --control-label: 500 14px/1.4 var(--ui-font);
+  --scroll-thumb: light-dark(#748bb4, #718db6);
   --paper: light-dark(#fff, #17263a);
   --sky: light-dark(#e3e9fa, #0e172c);
-  --text: light-dark(#101525, #edf5ff);
+  --text: light-dark(#101828, #eff4ff);
   --sub: light-dark(#435371, #b9cbe4);
   --edge: light-dark(#dce7f2, #30455e);
   --tint: light-dark(#eaf4ff, #233e5d);

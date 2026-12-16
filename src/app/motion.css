@@ -1,9 +1,15 @@
 /* Keep reading surfaces stationary, including during hover and focus. */
 @media (prefers-reduced-motion: no-preference) {
   button, .nav-link, .site-header a, .recent-row {
-    transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
   }
   .flashcard-surface.flipped { animation: fade-in 140ms ease; }
-  .workspace-drawer[open], .enrichment-dialog[open], .edit-modal { animation: fade-in 150ms ease; }
-  .skeleton-line::after { animation: none; background: none; }
+  .workspace-drawer[open], .enrichment-dialog[open], .edit-modal { animation: fade-in 160ms ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
 }

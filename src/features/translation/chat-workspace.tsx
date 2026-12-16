@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, ClipboardEvent, FormEvent, useContext, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, ChangeEvent, ClipboardEvent, FormEvent, useContext, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowLeftRight, Bookmark, Copy, History, Volume2, Check, CheckCheck, ImagePlus, LoaderCircle, RotateCcw, Sparkles, Trash2, X } from "lucide-react";
 import type { Direction, Suggestion } from "@/lib/validation";
 import type { StudyOptions } from "@/lib/validation";
@@ -311,7 +311,9 @@ export function ChatWorkspace({ historyId }: { historyId?: string }) {
   const languages = { en: t("Tiếng Anh", "English"), vi: t("Tiếng Việt", "Vietnamese") };
   const edited = text !== draftText.trim() || direction !== resultDirection;
   const hasSuggestions = drafts.length > 0 || busy === "suggest";
-  const long = Math.max(draftText.length, translation.length) > 100;
+  // Scale both panes together, with no size jump when one more character is typed.
+  const length = Math.max(draftText.length, translation.length);
+  const density = Math.max(0, Math.min(1, (length - 32) / 112));
 
   function swap() {
     if (direction === "en-en") return;
@@ -341,7 +343,7 @@ export function ChatWorkspace({ historyId }: { historyId?: string }) {
       {notice && <div className="notice success" role="status">{notice}<button onClick={() => setNotice("")} aria-label={t("Đóng thông báo", "Dismiss message")}><X size={15} /></button></div>}
       {attachment && <div className="attachment-chip"><ImagePreview file={attachment.file} /><span>{attachment.label}</span><button onClick={() => setAttachment(null)} aria-label={t("Bỏ tên ảnh", "Remove image label")}><X size={14} /></button></div>}
       {busy === "ocr" && <div className="ocr-progress"><LoaderCircle size={15} className="spin" /> {ocrProgress}</div>}
-      <div className="translation-sheet" data-long={long}>
+      <div className="translation-sheet" style={{ "--density": density } as CSSProperties}>
         <form className="source-half" onSubmit={translate}>
           <div className="half-title">
             {languagePicker("source")}
@@ -366,7 +368,7 @@ export function ChatWorkspace({ historyId }: { historyId?: string }) {
             <TextTools value={draftText} lang={source} />
             <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden onChange={handleImage} /><button type="button" className="icon-button attachment-button" aria-label={t("Chọn ảnh", "Choose image")} title={t("Chọn ảnh", "Choose image")} onClick={() => fileRef.current?.click()} disabled={!!busy}><ImagePlus size={20} /></button>
             <button type="submit" className="send-button ink-button" disabled={!draftText.trim() || !!busy}>
-              {busy === "translate" && <LoaderCircle className="spin" size={16} />}{t("Dịch", "Translate")}
+              {t("Dịch", "Translate")}
             </button>
           </div>
         </form>
@@ -375,16 +377,16 @@ export function ChatWorkspace({ historyId }: { historyId?: string }) {
         <section className="target-half">
           <div className="half-title">{languagePicker("target")}</div>
           <div className="translation-output" ref={translationScrollRef} onScroll={updateJumpButton} onMouseUp={captureSelection} aria-live="polite">
-            {translation && edited && <details className="previous-source">
+            {translation && edited && busy !== "translate" && <details className="previous-source">
               <summary>{t("Bản dịch trước", "Previous translation")} · {resultDirection.toUpperCase()}</summary>
               {text}
             </details>}
           {busy === "translate" ? <div className="translation-skeleton" role="status" aria-label={t("Đang dịch", "Translating")}>
             <div className="translation-skeleton-status"><LoaderCircle size={16} className="spin" /><span>{t("Đang dịch…", "Translating…")}</span></div>
             <span className="skeleton-line wide" /><span className="skeleton-line medium" /><span className="skeleton-line short" />
-          </div> : <p lang={translation ? resultDirection.slice(-2) : language}>{translation || t("Bản dịch", "Translation")}</p>}
+          </div> : <p className={translation ? "result-text" : "result-placeholder"} lang={translation ? resultDirection.slice(-2) : language}>{translation || t("Bản dịch", "Translation")}</p>}
           </div>
-        {showJumpToLatest && <button type="button" className="jump-to-latest" onClick={() => translationScrollRef.current?.scrollTo({ top: translationScrollRef.current.scrollHeight, behavior: "smooth" })} aria-label={t("Xuống cuối hội thoại", "Jump to latest")} title={t("Xuống cuối hội thoại", "Jump to latest")}><ArrowDown size={19} /></button>}
+        {showJumpToLatest && <button type="button" className="jump-to-latest" onClick={() => translationScrollRef.current?.scrollTo({ top: translationScrollRef.current.scrollHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} aria-label={t("Xuống cuối hội thoại", "Jump to latest")} title={t("Xuống cuối hội thoại", "Jump to latest")}><ArrowDown size={19} /></button>}
           <div className="half-tools">
             <TextTools value={translation} lang={resultDirection.slice(-2)} />
             <button className="ink-button" onClick={saveTranslation} disabled={!translation || !!savedTranslationId || !!busy}>{busy === "save" ? <LoaderCircle size={16} className="spin" /> : savedTranslationId ? <Check size={16} /> : <Bookmark size={16} />}{busy === "save" ? t("Đang lưu…", "Saving…") : savedTranslationId ? t("Đã lưu", "Saved") : t("Lưu bản dịch", "Save translation")}</button>

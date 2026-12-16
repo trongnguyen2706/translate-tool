@@ -1,0 +1,68 @@
+/* Keep the same inset on native fallback controls and customizable selects. */
+html[data-phrasebook] body select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-inline: 16px 40px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 43%, currentColor 44% 60%, transparent 61%),
+                    linear-gradient(-45deg, transparent 43%, currentColor 44% 60%, transparent 61%);
+  background-size: 6px 6px;
+  background-position: right 21px center, right 16px center;
+  background-repeat: no-repeat;
+}
+html[data-phrasebook] body select:disabled { cursor: not-allowed; }
+@supports (appearance: base-select) {
+  html[data-phrasebook] body select:not([multiple]):not([size]), select:not([multiple])::picker(select) {
+    appearance: base-select;
+  }
+  html[data-phrasebook] body select:not([multiple]):not([size]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-inline: 16px 18px;
+    background-image: none;
+  }
+  select::picker-icon {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex: none;
+    color: inherit;
+    border: solid currentColor;
+    border-width: 0 1.6px 1.6px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  select:open::picker-icon { transform: translateY(2px) rotate(225deg); }
+  select::picker(select) {
+    margin-block: 8px;
+    min-width: min(164px, 90vw);
+    max-width: calc(100vw - 24px);
+    max-height: min(360px, 48dvh);
+    padding: 6px;
+    background: var(--paper);
+    color: var(--text);
+    border: 1px solid var(--rim);
+    border-radius: 18px;
+    box-shadow: 0 10px 32px #06163430, 0 2px 6px #06163414;
+    font: var(--control-label);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  html[data-phrasebook] select:not([multiple]) option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    min-height: var(--control-md);
+    background: transparent;
+    color: var(--text);
+    border-radius: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  html[data-phrasebook] select option:checked { background: var(--tint); color: var(--accent); }
+  html[data-phrasebook] select option:enabled:is(:hover,:focus-visible) { background: color-mix(in srgb, var(--focus) 18%, var(--paper)); }
+  select option::checkmark { order: 1; margin-inline-start: auto; color: var(--accent); }
+  select option:disabled { opacity: .55; }
+}
